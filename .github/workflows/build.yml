@@ -1,0 +1,31 @@
+name: FlowSQL checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Check portable demo
+        run: |
+          npm run test:portable
+          node scripts/check-standalone.mjs
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run Vitest
+        run: npm test
+      - name: Build DuckDB-WASM app
+        run: npm run build
