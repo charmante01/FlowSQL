@@ -1,5 +1,7 @@
 # FlowSQL
 
+[Open the live demo](https://flowsql.netlify.app/) · [Browser check](https://github.com/charmante01/FlowSQL/actions/runs/49941898331)
+
 **Build a SQL pipeline visually and see where the numbers go wrong.**
 
 FlowSQL is a browser-based SQL pipeline builder, debugger, and chart studio. Connect sources and transformations on a canvas, inspect row counts and warnings at each step, then export the graph as DuckDB SQL or Python. No application server or external data API is required.
@@ -48,7 +50,7 @@ Open the localhost address Vite prints. Run `npm run dev` for development. Don't
 
 ## Verification status
 
-The portable edition passed **18 Node tests** and a standalone controller smoke test. Its deterministic fixture reproduced **+28% joined rows** and the expected before/after revenue. [GitHub Actions passed](https://github.com/charmante01/FlowSQL/actions/runs/49940278881) on the source revision, including Vitest and the production DuckDB-WASM build. Interactive browser checks, including Parquet, image downloads, and live DuckDB queries, are still pending.
+The portable edition passed **18 Node tests** and a standalone controller smoke test. Its deterministic fixture reproduced **+28% joined rows** and the expected before/after revenue. [GitHub Actions passed](https://github.com/charmante01/FlowSQL/actions/runs/49940278881) on the source revision, including Vitest and the production DuckDB-WASM build. A browser smoke test on the public Netlify demo confirmed the live DuckDB fan-out and its correction. The broader browser suite, including Parquet uploads and chart downloads, is not yet verified.
 
 ## Deploy (optional)
 
