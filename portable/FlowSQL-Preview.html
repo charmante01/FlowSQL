@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B0E14" />
+  <meta name="referrer" content="no-referrer"/>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0e14'/%3E%3Cpath d='M7 8H24M7 16H20M7 24H14' stroke='%238e84ff' stroke-width='4'/%3E%3C/svg%3E"/>
+  <title>FlowSQL · Revenue Bug Hunt</title>
+<style>
+
+
+:root{color-scheme:dark;--bg:#0B0E14;--surface:#121720;--border:#28303e;--light:#e4e9f4;--dim:#8995ac;--primary:#9185ff;--amber:#ffad57;--green:#45d6a5;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-size:13px;color:var(--light);background:var(--bg);font-synthesis:none}
+*{box-sizing:border-box}
+body,html,#root,.app{height:100%;width:100%;margin:0;overflow:hidden}
+.app{display:flex;flex-direction:column;background:var(--bg);color:var(--light)}
+button,input,select{font:inherit;color:inherit;outline:none}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid transparent;background:none;cursor:pointer;border-radius:7px;min-height:30px;padding:5px 8px;white-space:nowrap;color:#a2aec3;font-weight:500;transition:background .14s,color .14s,border-color .14s}
+button:disabled{opacity:.34;cursor:default}
+button:not(:disabled):hover,button.on,button.active{color:#f3f6ff;background:#242b39}
+button:focus-visible,.node:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #9688ff;outline-offset:2px}
+button svg,svg{flex-shrink:0;vertical-align:middle}
+button.primary{color:#fff;background:#735ae7;border-color:#9278ff;box-shadow:inset 0 1px 1px #ffffff20,0 2px 8px #2819594f;padding:8px 13px;font-weight:600}
+button.primary:hover:not(:disabled){background:#846bf7;border-color:#b1a7ff}
+button.secondary{background:#181f2b;border-color:#303847;color:#dfe5f2;padding:7px 12px}
+button.secondary:hover:not(:disabled){background:#232c3b;border-color:#45526a}
+[hidden]{display:none!important}
+.topbar,.brand,.doc,.right,#status,.toolbar,.palette,.toolbar-end,.node header,.node footer,.kv,.source-field,.chart-bottom,.drawer-head,.drawer-title,.drawer-actions,.tabs,.banner,.config,.paging,.paging>div,.profile,.profile>div,.preview-table th>div,.switcher,.dialog header,.dialog footer,.stage-note{display:flex;align-items:center}
+.topbar{height:62px;flex-shrink:0;border-bottom:1px solid #242b38;background:#0f131b;padding:0 22px;gap:22px;z-index:6}
+.brand{gap:8px;font-size:21px;letter-spacing:-.8px;line-height:30px;color:#f2f4ff}.brand b{font-weight:700}.brand b span{color:#a99aff}
+.doc{border-left:1px solid var(--border);padding-left:20px;gap:9px;min-width:0;font-size:13px;color:#d7deed;font-weight:500}
+.doc>svg{color:#8e9cb3}.doc>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.doc button{padding:3px}
+.right{margin-left:auto;gap:10px}.right button{height:35px}
+#status{font-size:12px;gap:7px;white-space:nowrap;color:#a0adc1;margin-right:7px}
+#status i{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px #39eab452}
+#status i.pending{animation:pulse .65s infinite alternate;background:#8b83ff}#status i.failed{background:var(--amber)}
+@keyframes pulse{to{opacity:.28}}
+.edition{font-size:10px;color:#beafff;border:1px solid #4c407f;border-radius:5px;padding:3px 6px;white-space:nowrap}
+.stage{position:relative;flex:1;min-height:0;overflow:hidden;background-color:#0b0e14;background-image:radial-gradient(#27303d 1px,transparent 1.2px);touch-action:none;user-select:none;cursor:grab}
+.stage:active{cursor:grabbing}
+.world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.toolbar{position:absolute;left:18px;top:13px;right:18px;gap:11px;pointer-events:none}
+.toolbar>*{pointer-events:all}
+.toolbar>.primary{padding:7px 11px;background:#1a2030;color:#dfdffc;border:1px solid #393e56;box-shadow:0 2px 8px #0003}
+.palette,.toolbar-end,.zoom{border-radius:9px;border:1px solid #293140;padding:3px;background:#111620;box-shadow:0 3px 12px #0002}
+.palette{gap:1px}
+.palette .palette-item{font-size:12px;height:28px;min-height:28px;padding:3px 8px 3px 4px;color:#aeb9cb}
+.palette .mark,.palette-item .mark{width:21px;height:21px;background:none}.palette .mark svg{width:16px;height:16px}
+.toolbar-end{margin-left:auto}.toolbar-end button,.zoom button{padding:3px 7px;min-height:28px}
+.zoom{position:absolute;display:flex;left:18px;bottom:12px;font:11px var(--mono)}.zoom #percent{min-width:46px}.zoom button:last-child{border-radius:0;border-left:1px solid var(--border);padding-left:11px}
+.stage-note{position:absolute;bottom:20px;right:19px;pointer-events:none;gap:7px;color:#78869e;font-size:11px}.stage-note i{color:#515d71}
+.mini-alert{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:#2b2019;border:1px solid #774322;border-radius:7px}
+.mini-alert button{color:var(--amber)}
+.node{position:absolute;display:flex;flex-direction:column;background:linear-gradient(165deg,#181e2a,#121720 72%);border:1px solid #374050;border-radius:13px;box-shadow:0 10px 25px #0004,0 1px 0 #ffffff08 inset;cursor:grab;transition:border-color .15s,box-shadow .15s}
+.node:hover,.node.selected{border-color:#988aff;box-shadow:0 0 0 2px #8271ff25,0 8px 26px #0005}
+.node.warn,.node.faulty{border-color:#b67436}
+.node.selected.warn{border-color:#ffab53;box-shadow:0 0 0 2px #ff9a3325,0 0 26px #ff832716,0 10px 26px #0005}
+.node header{gap:9px;min-height:49px;padding:9px 10px 9px 13px;border-bottom:1px solid #2b3241}
+.node header strong{min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;font-weight:600;letter-spacing:-.16px;color:#edf0fa}
+.node header button{border:0;padding:3px;min-height:24px;color:#91a0b9}
+.mark{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:28px;height:28px;border-radius:7px}
+.mark.source{color:#59c8ef;background:#183141}.mark.join{color:#ad95ff;background:#2e2449}.mark.filter{color:#f4c877;background:#3e301c}.mark.aggregate{color:#54dbbc;background:#153831}.mark.derive{color:#fb92d2;background:#38203c}.mark.chart{color:#958bff;background:#2b284d}
+.node section{padding:12px 14px;display:flex;flex-direction:column;justify-content:center;flex:1;min-height:0;gap:8px;font-size:12px}
+.node footer{min-height:33px;justify-content:space-between;border-top:1px solid #29303e;padding:0 10px;font-size:11px;color:var(--dim)}
+.node footer>span,.node-error{display:flex;align-items:center;gap:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.node footer button{padding:1px 3px;gap:2px;border:none;min-height:24px;font-size:11px}
+.node footer button svg{display:none}.node footer .quick{color:#ab9eff}.node footer .expand{color:#83cdea}.node footer .expand svg{display:block;width:11px}
+.source-count{color:#a8b6cc;font-size:12px}.source-count b{font:600 14px var(--mono);color:#e3ebf9}.source-count i{padding:0 3px;color:#59637a}.source-field{font:11px var(--mono);color:#8e9db4;margin:0;gap:6px;white-space:nowrap;overflow:hidden}
+.kv{justify-content:space-between;color:#8f9db4;gap:6px;line-height:16px}.kv strong{max-width:150px;font:11.5px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d5deec;text-align:right}
+.good{color:#91b7ab}.good svg{color:#47d8a6}.amber,.node-error{color:var(--amber)}.node-error{white-space:normal;font-size:11px;line-height:1.45}
+.port{width:12px;height:12px;min-height:0;padding:0;position:absolute;border:2px solid #8797ff;border-radius:50%;background:#171c2a;transform:translateY(-50%);box-shadow:0 0 0 3px #0d111a;z-index:4}
+.port:after{content:"";position:absolute;inset:-8px}.port.in{left:-7px}.port.out{right:-7px}
+.node.source .port{border-color:#63cafa}.node.warn .port.out{border-color:var(--amber);background:#834a16}.node.aggregate .port.out{border-color:#50dfbf}
+.wiring .port.in,.port:hover:not(:disabled){background:#9485ff;box-shadow:0 0 0 5px #7365ff4f}
+.wires{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.wire,#live-wire{stroke:#7e86e3;fill:none;stroke-width:2.25;stroke-linecap:round}
+.wire.danger{stroke:#ff9d44;stroke-width:3;filter:drop-shadow(0 0 4px #ff8c3490)}
+#live-wire{stroke:#a69cff;stroke-dasharray:6 4}.hit{stroke:transparent;stroke-width:15;fill:none;pointer-events:stroke;cursor:pointer}
+.edge-label{position:absolute;transform:translate(-50%,-50%);padding:3px 6px;min-height:20px;line-height:14px;display:flex;flex-direction:column;gap:2px;color:#b8c5dd;background:#121722;border:1px solid #323c55;border-radius:6px;font:10px var(--mono);box-shadow:0 0 0 2px #0b0e14}
+.edge-label.danger{color:#ffc279;border-color:#87512c;background:#2d211a}
+.edge-label b{display:flex;align-items:center;gap:3px;font:600 10px Arial,sans-serif}
+.node.chart section{padding:5px 10px 0;gap:0}.plot{position:relative;width:100%;flex:1;min-height:0;cursor:default;display:flex;align-items:center;justify-content:center;color:var(--dim)}.plot>svg{overflow:visible}.plot [data-point]:hover{filter:brightness(1.3)}
+.tip{position:absolute;pointer-events:none;top:6px;left:50%;transform:translateX(-50%);max-width:96%;white-space:nowrap;background:#0b101e;color:#f1f3ff;border:1px solid #414860;padding:5px 8px;box-shadow:0 4px 14px #0004;border-radius:6px;font-size:11px;overflow:hidden;text-overflow:ellipsis}
+.chart-bottom{border-top:1px solid #29303e;gap:4px;min-height:38px}
+.chart-bottom>span{font-weight:600;color:#edf1fc;margin-right:auto;padding-left:5px}.chart-bottom small{font-weight:400;color:#8e9ab1}.chart-bottom button{padding:3px;min-height:25px;font-size:10px;gap:3px}.chart-bottom svg{width:12px}
+.drawer{position:relative;display:flex;flex-direction:column;flex-shrink:0;background:#10151e;border-top:1px solid #30394b;box-shadow:0 -7px 20px #0002;z-index:5}
+.resizer{position:absolute;left:0;top:-5px;height:10px;width:100%;cursor:ns-resize;z-index:2;touch-action:none}
+.resizer:after{position:absolute;content:"";left:calc(50% - 22px);width:44px;border-radius:4px;top:3px;height:3px;background:#434e62}
+.drawer-head{min-height:51px;flex-shrink:0;border-bottom:1px solid var(--border);padding:0 17px;gap:24px}
+.drawer-title{gap:9px;min-width:0;max-width:23%}.drawer-title b{font-size:14px;letter-spacing:-.15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drawer-title .mark{width:25px;height:25px}
+.tabs{gap:7px;align-self:stretch}
+.tabs button{font-size:12px;position:relative;border-radius:0;padding:6px 11px;gap:7px}
+.tabs button.active,.tabs button.active:hover{color:#aea0ff;background:transparent}
+.tabs button.active:after{content:"";position:absolute;bottom:-2px;left:4px;right:4px;background:#9d8bff;box-shadow:0 -2px 10px #725eff4a;height:2px}
+.drawer-actions{margin-left:auto;gap:8px}.drawer-actions button{font-size:12px}.drawer-actions button:nth-child(2){color:#b2a4ff}.drawer-actions button:last-child{color:#8c9ab0}
+.banner{flex-shrink:0;margin:10px 17px;min-height:43px;gap:10px;background:#2b211b;border:1px solid #674322;border-radius:8px;padding:6px 12px;color:#ffc184;font-size:12px;line-height:1.5;max-height:100px;overflow:auto}
+.banner>svg,.banner strong{color:#ffa84f}.banner span{color:#dfc1a2;overflow-wrap:anywhere}.banner code{font-family:var(--mono);font-size:11px;color:#ffce9a}
+.banner button{margin-left:auto;color:#ffc283;border:1px solid #775032;padding:3px 9px;min-height:27px;background:#54331688;font-size:11.5px}.banner button:hover{background:#644023;color:#ffe9cc}
+.banner.solved{background:#102b25;border-color:#215647}.solved span,.solved strong,.solved>svg,.solved button{color:#6ae8bd}.solved button{background:#113c30;border-color:#26614f}
+.banner.error{background:#371d25;border-color:#65343c;color:#ff94a7}
+.config{gap:12px;flex-shrink:0;padding:8px 17px;overflow:auto;border-bottom:1px solid var(--border);background:#121823;align-items:flex-end}
+.config label:not(.check){display:flex;min-width:100px;flex-direction:column;gap:5px;max-width:180px;flex-shrink:0}
+.config label.wide{max-width:540px;min-width:275px;flex:1}.config label>span{color:#93a2b8;font-size:11px}.config label.check{display:flex;gap:8px;align-items:center;min-height:31px;white-space:nowrap;font-size:12px}
+input,select{background:#0d111a;color:#dfe8f8;border:1px solid #323c50;border-radius:6px;padding:6px 8px;font-size:12px;height:32px;min-width:0;max-width:100%;accent-color:#8172f5}
+input[type=checkbox]{height:16px;width:16px}.config input[type=number]{width:80px}
+.switcher{border:1px solid #353f52;background:#0e121a;border-radius:7px;padding:2px}
+.switcher button{padding:4px 6px;min-height:25px}.switcher button.on{color:#bcafff;background:#332a58}
+.drawer-body{display:flex;flex-direction:column;min-height:0;flex:1}
+.table-wrap,.diagnostics,.code-pane{flex:1;overflow:auto;min-height:0}
+table{width:100%;border-collapse:separate;border-spacing:0;text-align:left;font-family:var(--mono);font-size:12px;color:#cbd5e7}
+th,td{padding:7px 14px;border-right:1px solid #232b38;border-bottom:1px solid #222a36;font-weight:400;max-width:360px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+th{position:sticky;top:0;z-index:1;background:#161d29;color:#d8e0f1;text-align:left}
+td{background:#10151e}tbody tr:nth-child(even) td{background:#111721}tbody tr:hover td{background:#1c2334}
+.preview-table th{padding-top:8px;padding-bottom:7px;min-width:185px}.preview-table .index{min-width:45px;width:45px;text-align:center;color:#75829a;font-size:11px;padding:7px}
+.preview-table th>div{gap:10px;justify-content:space-between}.preview-table th b{font-weight:600}
+.preview-table th small,.profile small{font-size:10px;color:#99a6bc;background:#242e3e;border-radius:4px;padding:2px 4px;font-family:var(--mono)}
+.preview-table .meta{margin-top:5px;font:10px Arial,sans-serif;color:#8996ac;gap:12px}
+.hist{height:20px;display:flex;gap:2px;align-items:flex-end}.hist i{width:4px;background:#8179d7;border-radius:1px 1px 0 0}.hist i:nth-child(3n){background:#9587ed}
+td em{color:#ae8e70;font-style:normal}
+.paging{height:34px;flex-shrink:0;padding:0 16px;color:#8d9ab0;justify-content:space-between;border-top:1px solid var(--border);font-size:11px}.paging>div{gap:10px}.paging button{min-height:24px;padding:2px}
+.diagnostics{display:grid;grid-template-columns:minmax(280px,1fr) 1.45fr;gap:20px;padding:12px 18px;color:#aab7cb}
+.detail{margin-bottom:12px}.detail h4,.detail h5{display:flex;gap:7px;align-items:center;margin:0 0 7px;font-size:12px;color:#fdb577}.detail h5{color:#bac4dc}.detail p{margin:5px 0 11px;font-size:12px;line-height:1.5}.detail table{font-size:11px}
+.profile{display:grid;grid-template-columns:1.4fr 75px 94px 86px;gap:10px;min-width:445px;padding:8px;border-bottom:1px solid var(--border);font-size:11px}.profile>div{gap:10px}.profile .hist{gap:2px;align-items:flex-end}.profile b{font:12px var(--mono);color:#e9ecf6}
+.empty{display:flex;justify-content:center;align-items:center;padding:24px;gap:9px;color:#99a7bf}
+#popover{position:fixed;z-index:15;border-radius:10px;min-width:195px;max-width:min(340px,95vw);max-height:78vh;overflow:auto;padding:6px;border:1px solid #354054;background:#161c27;box-shadow:0 12px 35px #0008}
+#popover button{display:flex;width:100%;justify-content:flex-start;gap:9px;color:#c7d2e6;font-size:12px;overflow:hidden}#popover button:hover{background:#2b3445;color:white}#popover button.delete{color:#fe9a9e}
+.pop-title{font-size:11px;color:#8f9eb6;padding:6px 9px}
+#modal{position:fixed;inset:0;background:#03050bb0;backdrop-filter:blur(6px);z-index:20;display:grid;place-items:center}
+.dialog{width:min(820px,94vw);height:min(680px,85vh);display:flex;flex-direction:column;border:1px solid #353e51;background:#121823;border-radius:15px;box-shadow:0 20px 80px #000a;overflow:hidden}
+.dialog header,.dialog footer{padding:12px 18px;justify-content:space-between;gap:12px}.dialog header strong{font-size:16px}.dialog .tabs{height:40px;padding-left:12px}.dialog footer>span{font-size:11px;color:var(--dim);margin-right:auto}
+pre{white-space:pre;tab-size:2;margin:0;padding:16px 20px;line-height:1.65;font:12px/1.6 var(--mono);color:#bdc7ed;overflow:auto;background:#0c1018;flex:1}
+.code-pane{display:flex;position:relative}.code-pane button{position:absolute;right:20px;top:9px;background:#1f2735}
+#notice{max-width:min(90vw,520px);position:fixed;z-index:25;bottom:30px;left:50%;transform:translateX(-50%);border:1px solid #42506a;background:#1a2231;box-shadow:0 10px 30px #0006;padding:12px 17px;color:#d7e0f3;border-radius:9px;overflow-wrap:anywhere}
+*{scrollbar-width:thin;scrollbar-color:#354056 transparent}
+@media(max-width:1000px){.palette .palette-item>span:last-child,.stage-note,.edition,.drawer-actions button>span{display:none}.topbar{padding:0 13px;gap:12px}.doc{padding-left:12px}.drawer-head{gap:12px}.tabs{gap:1px}.drawer-actions{gap:3px}.right{gap:5px}.drawer-actions button{padding:5px}.banner{font-size:11px}.banner strong{white-space:nowrap}}
+@media(max-width:720px){.topbar{height:52px}.brand{font-size:17px;gap:3px}.brand svg{width:24px}.doc{border:none;padding:0}.doc>span,.doc>svg,.right button.secondary span,#status,.toolbar-end,.drawer-title b{display:none}.right .primary{font-size:11px;padding:6px 9px}.toolbar{left:9px;right:8px;gap:6px;top:8px}.palette{overflow:auto;min-width:0}.palette .palette-item{padding:3px}.toolbar>.primary{font-size:11px;padding:7px 8px}.drawer-head{overflow:auto;padding:0 8px;gap:5px;min-height:44px}.tabs button{font-size:11px;padding:6px}.tabs button svg{display:none}.drawer-title .mark{width:21px;height:21px}.drawer-title{flex-shrink:0}.drawer-actions button{padding:2px}.drawer-actions button svg{width:14px}.banner{margin:6px 8px;gap:6px;padding:5px 8px;flex-wrap:wrap}.banner span{order:3;width:100%}.banner button{font-size:10px;min-height:23px}.config{padding:6px 9px}.diagnostics{display:block;padding:10px}.zoom{left:9px;bottom:8px}.mini-alert{right:9px;left:auto;transform:none}.dialog footer>span{display:none}.preview-table th{min-width:165px}.paging{padding:0 9px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+</style></head>
+<body><div id="root"></div><script>(function(){ "use strict";
+/** Pure graph, SQL and diagnostic semantics. No browser or database dependencies. */
+                                                                                  
+                                                                               
+                                                     
+                                        
+                                                 
+                                                                             
+                                                                                                                 
+                      
+                                                            
+                                                           
+                                                                        
+                                                                                                                
+ 
+                                                                                                        
+                                              
+                                                                  
+                                                                                                              
+                                                                                                                  
+                                           
+                                                                                                                            
+                                                                      
+const opList = ['=','!=','>','>=','<','<=','contains','IS NULL','IS NOT NULL']
+const joins = ['INNER','LEFT','RIGHT','FULL']
+const aggs = ['SUM','AVG','COUNT','MIN','MAX']
+const plots        = ['bar','horizontal','line','area','scatter','donut']
+const isNumber = (type       ) => /INT|FLOAT|DECIMAL|DOUBLE|REAL|NUMERIC|HUGE/i.test(type)
+const isDate = (type       ) => /DATE|TIMESTAMP|TIME/i.test(type)
+const quote = (name       ) => '"' + name.replaceAll('"','""') + '"'
+const literal = (s       ) => "'" + s.replaceAll("'","''") + "'"
+const relation = (id       ) => quote('flow_' + id)
+const need = (kind     ) => kind==='source'?0:kind==='join'?2:1
+const rounded = (n       ) => Math.round(n*100)/100
+const selfLabel = (s     ) => s.kind==='chart' ? (s.cfg.title || s.label) : s.label
+function topological(steps       , strict=true) {
+  const lookup = new Map(steps.map(s=>[s.id,s]))
+  if(lookup.size!==steps.length) throw Error('Duplicate node ID')
+  const order        = [], active = new Set        (), done = new Set        ()
+  function visit(id       ) {
+    if(done.has(id)) return
+    if(active.has(id)) throw Error('Cycle detected. Connect downstream nodes only.')
+    const step=lookup.get(id)
+    if(!step) throw Error('Missing input: ' + id)
+    if(strict && !ready(step)) throw Error('Connect all inputs on ' + step.label)
+    active.add(id)
+    for(const source of step.inputs) if(source) visit(source)
+    active.delete(id); done.add(id); order.push(step)
+  }
+  for(const s of steps) visit(s.id)
+  return order
+}
+function ready(s     ) {
+  return s.inputs.length===need(s.kind) && s.inputs.every(Boolean)
+}
+function connect(steps       ,source       ,target       ,port       ) {
+  const next=steps.map(s=>{
+    if(s.id!==target) return s
+    if(port<0||port>=need(s.kind)) throw Error('Not an input port')
+    const inputs=Array.from({length:need(s.kind)},(_,i)=>i===port?source:s.inputs[i]||'')
+    return {...s, inputs}
+  })
+  if(!next.some(s=>s.id===target)) throw Error('Missing target')
+  topological(next,false)
+  return next
+}
+function inferAxes(fields         ) {
+  const nonId=(f       )=>!/(^id$|_id$|^id_)/i.test(f.name)
+  const y=fields.find(f=>isNumber(f.type)&&nonId(f))||fields.find(f=>isNumber(f.type))
+  const x=fields.find(f=>isDate(f.type))||fields.find(f=>!isNumber(f.type)&&nonId(f))||
+    fields.find(f=>f!==y)||fields[0]
+  return {x:x?.name||'',y:y?.name||''}
+}
+function resolveChart(c       ,fields         ) {
+  const defaults=inferAxes(fields)
+  const x=fields.some(f=>f.name===c.x)?c.x :defaults.x
+  const y=fields.some(f=>f.name===c.y&&isNumber(f.type))?c.y :defaults.y
+  const color=fields.some(f=>f.name===c.color)?c.color :''
+  return {x,y,color,limit:Math.max(1,Math.min(200,Math.floor(c.limit||12))),order:c.order==='ASC'?'ASC':'DESC',plot:c.plot||'bar'}
+}
+function textValue(value       ) {
+  if(value==null)return 'NULL'
+  if(typeof value==='number'){
+    if(!Number.isFinite(value))throw Error('Non-finite number in input')
+    return String(value)
+  }
+  if(typeof value==='boolean')return value?'TRUE':'FALSE'
+  return literal(value)
+}
+function sourceSQL(data           ,inline=true,key='') {
+  if(!data) throw Error('Choose a source file or demo dataset.')
+  if(!inline) return 'SELECT * FROM '+quote('input_'+key)
+  if(data.bytes || !data.rows) {
+    const reader=data.format==='parquet'?'read_parquet':'read_csv_auto'
+    return 'SELECT * FROM '+reader+'('+literal(data.name)+')'
+  }
+  const names=data.fields||Object.keys(data.rows[0]||{})
+  if(!data.rows.length||!names.length)throw Error('No sample rows')
+  return 'SELECT * FROM (VALUES\n    '+data.rows.map(r=>'('+names.map(n=>textValue(r[n])).join(', ')+')').join(',\n    ')+'\n  ) AS data('+names.map(quote).join(', ')+')'
+}
+function safeExpression(sql='') {
+  // A scalar-only field, not a script console. Reject queries, table functions, comments and statement separators.
+  const text=sql.trim(), code=text.replace(/'(?:[^']|'')*'|"(?:[^"]|"")*"/g,'0')
+  if(!text||text.length>2048||/['";]|--|\/\*|\*\/|[{}]|\b(from|select|union|with|copy|load|attach|call|pragma|set|insert|delete|drop|update|alter|install|create|export|import|execute|query|current_setting|nextval|setseed|glob|read_\w+|write_\w+|http\w*)\b/i.test(code))
+    throw Error('Enter one scalar SQL expression, without scripts or subqueries.')
+  let depth=0
+  for(const ch of code){
+    if(ch==='(')depth++
+    if(ch===')')depth--
+    if(depth<0||(ch===','&&depth===0))throw Error('Expected one scalar expression')
+  }
+  if(depth!==0)throw Error('Unbalanced parentheses')
+  return text
+}
+function required(s        ) {if(!s)throw Error('Choose the required columns.');return s}
+function aggregateName(c       ) {return c.alias?.trim()||((c.fn||'SUM').toLowerCase()+'_'+(c.metric||'rows'))}
+function uniqueRight(left         ,right         ) {
+  const used=new Set(left.map(f=>f.name.toLowerCase()))
+  return right.map(f=>{
+    let name=f.name, i=0
+    while(used.has(name.toLowerCase()))name=f.name+'_right'+(++i>1?i:'')
+    used.add(name.toLowerCase());return {...f,name}
+  })
+}
+function dedupSQL(table       ,key       ) {
+  // Pick deterministically by all fields, rather than relying on scan order.
+  return '(SELECT DISTINCT ON ('+quote(key)+') * FROM (SELECT * FROM '+table+' ORDER BY ALL) AS sorted_keys)'
+}
+function bodySQL(s     ,tables       ,schema                        ,inline=false) {
+  if(!ready(s))throw Error('Connect '+need(s.kind)+' input(s) to '+s.label)
+  const c=s.cfg, [l,r]=s.inputs, a=relation(l), b=relation(r)
+  const left=schema[l]||[], right=schema[r]||[]
+  switch(s.kind){
+    case 'source': return sourceSQL(tables[required(c.dataset)],inline,c.dataset)
+    case 'filter': {
+      const col=quote(required(c.column)), op=required(c.op)
+      if(!opList.includes(op))throw Error('Unknown comparison')
+      const val=literal(c.value||'')
+      const condition=op==='contains'?'contains(CAST('+col+' AS VARCHAR), '+val+')':col+' '+op+(op.startsWith('IS ')?'':' '+val)
+      return 'SELECT * FROM '+a+'\nWHERE '+condition
+    }
+    case 'join': {
+      const mode=c.mode||'LEFT'
+      if(!joins.includes(mode))throw Error('Unknown join mode')
+      const lk=quote(required(c.left)), rk=quote(required(c.right))
+      const renamed=uniqueRight(left,right)
+      const cols=right.length?right.map((f,i)=>'r.'+quote(f.name)+' AS '+quote(renamed[i].name)).join(', '):'r.*'
+      const source=c.dedup?dedupSQL(b,c.right ):b
+      return 'SELECT l.*, '+cols+'\nFROM '+a+' AS l\n'+mode+' JOIN '+source+' AS r ON l.'+lk+' = r.'+rk
+    }
+    case 'aggregate': {
+      const fn=c.fn||'SUM'
+      if(!aggs.includes(fn))throw Error('Unknown metric')
+      const key=c.group?quote(c.group):'', value=fn==='COUNT'&&!c.metric?'*':quote(required(c.metric))
+      return 'SELECT '+(key?key+', ':'')+fn+'('+value+') AS '+quote(aggregateName(c))+'\nFROM '+a+(key?'\nGROUP BY '+key:'')
+    }
+    case 'derive': return 'SELECT *, ('+safeExpression(c.expr)+') AS '+quote(required(c.alias?.trim()))+'\nFROM '+a
+    case 'chart': {
+      const chart=resolveChart(c,left)
+      return 'SELECT * FROM '+a+(chart.y?'\nORDER BY '+quote(chart.y)+' '+chart.order+' NULLS LAST'+(chart.x?', '+quote(chart.x):''):'')+'\nLIMIT '+chart.limit
+    }
+  }
+}
+function compile(steps       ,tables       ,schema                        ,target        ) {
+  const sorted=topological(steps,false)
+  const wanted=new Set        ()
+  function include(id       ) {
+    if(wanted.has(id))return
+    const step=steps.find(s=>s.id===id)
+    if(!step)throw Error('Missing output')
+    wanted.add(id)
+    step.inputs.filter(Boolean).forEach(include)
+  }
+  if(target)include(target)
+  const nodes=target?sorted.filter(s=>wanted.has(s.id)):sorted
+  if(!nodes.length)throw Error('Add a source to start.')
+  const ctes=nodes.map(s=>relation(s.id)+' AS (\n  '+bodySQL(s,tables,schema,true).replaceAll('\n','\n  ')+'\n)')
+  const used=new Set(nodes.flatMap(s=>s.inputs))
+  const outputs=nodes.filter(s=>!used.has(s.id))
+  const names=new Set        ()
+  for(const s of nodes)if(s.kind==='source'&&tables[s.cfg.dataset ]?.bytes){
+    const name=tables[s.cfg.dataset ].name
+    if(name.includes('/')||name.includes('\\')||name.includes(':')||/[*?[\]]/.test(name))throw Error('Use plain local filenames without glob syntax.')
+    const key=nodes.find(n=>n.kind==='source'&&tables[n.cfg.dataset ]?.name===name) .cfg.dataset
+    if(names.has(name)&&key!==s.cfg.dataset)throw Error('Use distinct filenames for different uploaded files.')
+    names.add(name)
+  }
+  const header=names.size?'-- Place these files next to this script: '+Array.from(names).join(', ').replace(/[\r\n]/g,' ')+'\n':''
+  // One query per terminal branch, with the complete graph represented by the CTE list.
+  const queries=outputs.map(s=>'WITH '+ctes.join(',\n')+'\nSELECT * FROM '+relation(s.id)+';')
+  const sql=header+queries.join('\n\n')
+  const python='# pip install duckdb\n# Run from the folder containing your local source files.\nimport duckdb\n\ncon = duckdb.connect(":memory:")\nqueries = '+JSON.stringify(queries,null,2)+'\nfor index, query in enumerate(queries, 1):\n    print(f"Output {index}")\n    con.sql(query).show()\ncon.close()\n'
+  return {sql,python}
+}
+function diagnose(args                                                                                                               ) {
+  const {left,output,kind,keys=[],nullFields=[]}=args
+  const alerts        =[]
+  if(!left)return alerts
+  if(kind==='join'&&output>left&&keys.length){
+    const percent=rounded((output-left)*100/left)
+    alerts.push({kind:'fan',percent,text:'+'+percent+'% fan-out',keys,
+      details:'Duplicate keys expanded '+left.toLocaleString('en-US')+' left rows to '+output.toLocaleString('en-US')+'. Aggregates can count the same order more than once.'})
+  }
+  const lost=args.missing??Math.max(0,left-output)
+  if((kind==='join'||kind==='filter')&&lost){
+    const percent=rounded(lost*100/left)
+    alerts.push({kind:'drop',percent,text:percent+'% row drop',details:lost+' of '+left+' input rows did not survive this '+kind+'.'})
+  }
+  if(kind==='join'&&nullFields.length&&args.unmatched){
+    const percent=rounded(args.unmatched*100/left)
+    alerts.push({kind:'null',percent,text:'NULL spike · '+percent+'%',details:args.unmatched+' unmatched left rows introduced NULL values in '+nullFields.join(', ')+'.'})
+  }
+  return alerts
+}
+const errorResult=(message       )       =>({rows:[],count:0,fields:[],alerts:[],error:message})
+function schemas(results        ){return Object.fromEntries(Object.entries(results).map(([id,r])=>[id,r.fields]))}
+
+function histogram(rows      ,f       ) {
+  const vals=rows.map(r=>r[f.name]).filter(v=>v!=null)
+  const bins=Array        (12).fill(0)
+  if(isNumber(f.type)&&vals.length){
+    const ns=vals.map(Number).filter(Number.isFinite),min=Math.min(...ns),max=Math.max(...ns)
+    for(const v of ns)bins[Math.min(11,Math.floor(12*(v-min)/(max-min||1)))]++
+  }else{
+    const map=new Map               ()
+    for(const v of vals)map.set(v,(map.get(v)||0)+1)
+    Array.from(map.values()).sort((a,b)=>b-a).slice(0,12).forEach((n,i)=>{bins[i]=n})
+  }
+  return bins
+}
+
+                                                      
+const categories=['Electronics','Apparel','Home','Beauty','Sports','Books']
+function sample()        {
+  const orders      =[], customers      =[], discounts      =[]
+  const prices=[149,79,95,62,133,84,98,48,152,31,169,67,133,94,106,50,150,62,138,79,121,54,146,88,112]
+  const regions=['West','South','Central','East','North']
+  for(let i=0;i<125;i++)customers.push({id:2001+i,region:regions[(i*3)%5],segment:i%4?'Consumer':'Business'})
+  for(let i=0;i<1000;i++){
+    const order_id=10001+i
+    orders.push({order_id,category:categories[(i*7+Math.floor(i/25))%6],amount:prices[i%25],customer_id:2001+(i*23)%125,order_date:'2026-'+String(1+Math.floor(i/90)).padStart(2,'0')+'-'+String(1+(i*7)%27).padStart(2,'0')})
+    discounts.push({order_id,promo_code:['SAVE10','WINTER','PLUS5','NEW15','BUNDLE'][i%5]})
+    if(i%25<7)discounts.push({order_id,promo_code:'STACK20'})
+  }
+  return {orders:{name:'orders.csv',rows:orders},discounts:{name:'discounts.csv',rows:discounts},customers:{name:'customers.csv',rows:customers}}
+}
+const labels                    ={source:'Source',filter:'Filter',join:'Join',aggregate:'Aggregate',derive:'Derive Column',chart:'Chart'}
+function demo()        {
+  return [
+    {id:'orders',kind:'source',label:'orders.csv',x:26,y:46,inputs:[],cfg:{dataset:'orders'}},
+    {id:'customers',kind:'source',label:'customers.csv',x:26,y:253,inputs:[],cfg:{dataset:'customers'}},
+    {id:'enrich',kind:'join',label:'Customer lookup',x:316,y:59,inputs:['orders','customers'],cfg:{mode:'LEFT',left:'customer_id',right:'id'}},
+    {id:'discounts',kind:'source',label:'discounts.csv',x:316,y:262,inputs:[],cfg:{dataset:'discounts'}},
+    {id:'join',kind:'join',label:'Left Join',x:612,y:117,inputs:['enrich','discounts'],cfg:{mode:'LEFT',left:'order_id',right:'order_id'}},
+    {id:'aggregate',kind:'aggregate',label:'Aggregate',x:916,y:123,inputs:['join'],cfg:{group:'category',fn:'SUM',metric:'amount',alias:'revenue'}},
+    {id:'revenue',kind:'chart',label:'Revenue Chart',x:1210,y:54,inputs:['aggregate'],cfg:{title:'Revenue Chart',plot:'bar',x:'category',y:'revenue',limit:6,scaleMax:32000,order:'DESC'}}
+  ]
+}
+
+
+/** Optional, separate, dependency-free interactive edition. Never used as a silent DuckDB fallback. */
+
+                                                                              
+function convert(value       )        {
+  if(value==='')return null
+  if(/^-?(0|[1-9]\d*)(\.\d+)?$/.test(value)&&Number.isFinite(+value)&&Math.abs(+value)<Number.MAX_SAFE_INTEGER)return +value
+  return value
+}
+function csv(text       ) {
+  const records           =[]
+  let row         =[],value='',quoted=false
+  const push=()=>{row.push(value);value=''}
+  const end=()=>{push();if(row.length>1||row[0])records.push(row);row=[]}
+  text=text.replace(/^\uFEFF/,'')
+  for(let i=0;i<text.length;i++){
+    const ch=text[i]
+    if(ch==='"'){
+      if(quoted&&text[i+1]==='"'){value+='"';i++}else quoted=!quoted
+    } else if(!quoted&&ch===',')push()
+    else if(!quoted&&(ch==='\n'||ch==='\r')){end();if(ch==='\r'&&text[i+1]==='\n')i++}
+    else value+=ch
+  }
+  if(quoted)throw Error('Unclosed CSV quote')
+  if(value||row.length)end()
+  const names=records.shift()||[]
+  if(!names.length||new Set(names).size!==names.length||names.some(n=>!n))throw Error('Expected a header with unique column names')
+  if(records.length>50000)throw Error('Use the DuckDB build for CSV files over 50,000 rows.')
+  return records.map((record,i)=>{
+    if(record.length!==names.length)throw Error('CSV field count differs on row '+(i+2))
+    return Object.fromEntries(names.map((n,j)=>[n,convert(record[j])]))
+  })
+}
+function describe(rows      ,fallback         =[])         {
+  if(!rows.length)return fallback
+  return Object.keys(rows[0]).map(name=>{
+    const values=rows.map(r=>r[name]).filter(v=>v!=null)
+    return {name,type:values.length&&values.every(v=>typeof v==='number')?(values.every(Number.isInteger)?'BIGINT':'DOUBLE'):
+      values.length&&values.every(v=>/^\d{4}-\d{2}-\d{2}/.test(String(v)))?'DATE':'VARCHAR'}
+  })
+}
+function compare(a       ,b       ) {
+  return typeof a==='number'&&typeof b==='number'?a-b:String(a).localeCompare(String(b))
+}
+function condition(r    ,c       ){
+  const x=r[c.column ],v=typeof x==='number'?Number(c.value):c.value||''
+  if(c.op==='IS NULL')return x==null
+  if(c.op==='IS NOT NULL')return x!=null
+  if(x==null)return false
+  if(typeof v==='number'&&!Number.isFinite(v))throw Error('Expected a number')
+  const d=compare(x,v)
+  switch(c.op){case '=':return d===0;case '!=':return d!==0;case '>':return d>0;case '>=':return d>=0;case '<':return d<0;case '<=':return d<=0;default:return String(x).includes(String(v))}
+}
+// Scalar arithmetic only, purposefully not JavaScript eval.
+function arithmetic(text       ,r    ) {
+  const input=text.match(/\d+(?:\.\d+)?|[A-Za-z_][A-Za-z_0-9]*|"[^"]+"|[-+*/()]|[^\s]/g)||[]
+  let i=0
+  function atom()       {
+    const token=input[i++]||''
+    if(token==='('){const n=sum();if(input[i++]!==')')throw Error('Expected )');return n}
+    if(token==='-')return -atom()
+    if(/^\d/.test(token))return Number(token)
+    const name=token.replace(/^"|"$/g,'')
+    if(!Object.hasOwn(r,name))throw Error('Preview supports arithmetic only. Use DuckDB for full SQL.')
+    return r[name]==null?NaN:Number(r[name])
+  }
+  function product(){let n=atom();while(input[i]==='*'||input[i]==='/')n=input[i++]==='*'?n*atom():n/atom();return n}
+  function sum(){let n=product();while(input[i]==='+'||input[i]==='-')n=input[i++]==='+'?n+product():n-product();return n}
+  const out=sum()
+  if(i!==input.length)throw Error('Use the DuckDB build for SQL functions.')
+  return Number.isFinite(out)?out:null
+}
+function localJoin(s     ,left      ,right      ,results        ) {
+  const {mode='LEFT',left:lk='',right:rk='',dedup}=s.cfg
+  const fields=results[s.inputs[0]].fields, rfields=results[s.inputs[1]].fields
+  const renamed=uniqueRight(fields,rfields)
+  const byKey=new Map              (), seen=new Set     (),frequencies=new Map               ()
+  const out      =[]
+  const append=(l     ,r     )=>{
+    if(out.length>=250000)throw Error('Preview join exceeds 250,000 rows. Use the DuckDB build.')
+    out.push(Object.fromEntries([...fields.map(f=>[f.name,l?.[f.name]??null]),...rfields.map((f,i)=>[renamed[i].name,r?.[f.name]??null])]))
+  }
+  for(const r of right){const arr=byKey.get(r[rk])||[];arr.push(r);byKey.set(r[rk],arr)}
+  if(dedup)for(const [k,rows]of byKey){
+    rows.sort((a,b)=>{for(const f of rfields){const d=compare(a[f.name],b[f.name]);if(d)return d}return 0})
+    byKey.set(k,rows.slice(0,1))
+  }
+  let missed=0
+  for(const l of left){
+    const key=l[lk],matches=key==null?[]:byKey.get(key)||[]
+    if(!matches.length){missed++;if(mode==='LEFT'||mode==='FULL')append(l)}
+    else{
+      if(matches.length>1)frequencies.set(key,(frequencies.get(key)||0)+matches.length-1)
+      for(const r of matches){seen.add(r);append(l,r)}
+    }
+  }
+  if(mode==='RIGHT'||mode==='FULL')for(const rows of byKey.values())for(const r of rows)if(!seen.has(r))append(undefined,r)
+  const keys=Array.from(frequencies,([k,extra])=>({key:String(k),matches:byKey.get(k) .length,extra})).sort((a,b)=>b.extra-a.extra||a.key.localeCompare(b.key)).slice(0,5)
+  const alerts=diagnose({kind:'join',left:left.length,output:out.length,keys,missing:['INNER','RIGHT'].includes(mode)?missed:0,
+    unmatched:mode==='LEFT'?missed:0,nullFields:renamed.map(f=>f.name)})
+  return {out,alerts,fields:[...fields,...renamed]}
+}
+function grouped(left      ,c       ){
+  const groups=new Map              ()
+  if(!c.group)groups.set(null,[])
+  for(const r of left){const key=c.group?r[c.group]:null;const a=groups.get(key)||[];a.push(r);groups.set(key,a)}
+  return Array.from(groups,([key,rows])=>{
+    const vals=rows.map(r=>c.metric?r[c.metric]:1).filter(v=>v!=null)
+    let n       =null
+    if(c.fn==='COUNT')n=vals.length
+    else if(vals.length){
+      if(c.fn==='MIN'||c.fn==='MAX')n=vals.reduce((a,b)=>(compare(a,b)>0)===(c.fn==='MIN')?b:a)
+      else {n=vals.reduce        ((a,b)=>a+Number(b),0);if(c.fn==='AVG')n/=vals.length;if(!Number.isFinite(n))throw Error('Choose a numeric metric.')}
+    }
+    return {...(c.group?{[c.group]:key}:{}),[aggregateName(c)]:n}       
+  })
+}
+const executeLocal          =async(steps,tables)=>{
+  const full                     ={},results        ={}
+  for(const s of topological(steps,false)){
+    try{
+      const c=s.cfg,[l,r]=s.inputs,left=full[l]||[],columns=results[l]?.fields||[]
+      if(s.inputs.some(id=>results[id]?.error))throw Error('Resolve the upstream node first.')
+      bodySQL(s,tables,schemas(results))
+      let rows      =[],fallback         =columns,alerts                            =[]
+      const check=(name        ,cols         =columns)=>{if(name&&!cols.some(f=>f.name===name))throw Error('Unknown column: '+name)}
+      switch(s.kind){
+        case 'source':{
+          const t=tables[c.dataset ]
+          if(!t)throw Error('Choose a dataset.')
+          if(t.format==='parquet')throw Error('Open the DuckDB edition for Parquet.')
+          rows=t.rows||csv(new TextDecoder().decode(t.bytes));if(!rows.length)throw Error('No data rows')
+          break
+        }
+        case 'join': {
+          check(c.left);check(c.right,results[r].fields)
+          const joined=localJoin(s,left,full[r],results)
+          rows=joined.out;alerts=joined.alerts;fallback=joined.fields;break
+        }
+        case 'filter':check(c.column);rows=left.filter(row=>condition(row,c));alerts=diagnose({left:left.length,output:rows.length,kind:s.kind});break
+        case 'aggregate': check(c.metric);check(c.group);rows=grouped(left,c);fallback=[...columns.filter(f=>f.name===c.group),{name:aggregateName(c),type:'DOUBLE'}];break
+        case 'derive': rows=left.map(row=>({...row,[c.alias ]:arithmetic(c.expr ,row)}));fallback=[...columns,{name:c.alias ,type:'DOUBLE'}];break
+        case 'chart':{
+          const p=resolveChart(c,columns)
+          rows=[...left].sort((a,b)=>!p.y?0:a[p.y]==null?1:b[p.y]==null?-1:compare(a[p.y],b[p.y])*(p.order==='ASC'?1:-1)||compare(a[p.x],b[p.x])).slice(0,p.limit);break
+        }
+      }
+      full[s.id]=rows
+      const fields=describe(rows,fallback).map(f=>{
+        const valid=rows.map(r=>r[f.name]).filter(v=>v!=null)
+        return {...f,distinct:new Set(valid).size,nulls:rows.length-valid.length,bins:histogram(rows.slice(0,512),f)}
+      })
+      results[s.id]={count:rows.length,rows:rows.slice(0,20),fields,alerts,chartRows:s.kind==='chart'?rows:undefined}
+    }catch(e){results[s.id]=errorResult(e instanceof Error?e.message:String(e))}
+  }
+  return {results,page:async(id,start,size)=>full[id]?.slice(start,start+size)||[],close:async()=>{}}
+}
+
+                                                                                      
+
+
+const paths                      ={
+  source:'M3 5c0-4 18-4 18 0s-18 4-18 0v14c0 4 18 4 18 0V5M3 12c0 4 18 4 18 0',
+  filter:'M3 4h18l-7 9v6l-4 2v-8z',
+  join:'M15 12a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0m7 0a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0',
+  aggregate:'M19 7V4H5l8 8-8 8h14v-3',
+  derive:'M4 19l9-9m-7 1 7 7m-4 2 4-15c1-3 4-3 6-1',
+  chart:'M3 3v18h18M8 16V9m5 7V5m5 11v-4',
+  play:'M6 4v16l13-8Z',plus:'M12 5v14M5 12h14',minus:'M5 12h14',
+  fit:'M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5',
+  reset:'M4 5v6h6M4 11A8 8 0 1 1 6 18',
+  upload:'M12 16V3m-6 6 6-6 6 6M4 15v5h16v-5',
+  down:'M6 9l6 6 6-6',close:'M6 6l12 12m0-12L6 18',check:'M4 13l5 5L20 6',
+  warning:'M12 3 2 21h20L12 3Zm0 6v5m0 3v.2',left:'m15 6-6 6 6 6',
+  right:'m9 6 6 6-6 6',code:'m7 7-5 5 5 5m10-10 5 5-5 5m-3-13-4 16',
+  preview:'M3 4h18v16H3zM3 9h18M9 9v11m6-11v11',
+  copy:'M8 8h12v13H8zM4 16V3h12',
+  download:'M12 3v12m-6-6 6 6 6-6M4 17v4h16v-4',dots:'M5 12h.1m6.9 0h.1m6.9 0h.1',
+  clear:'M3 6h18M9 6V3h6v3m3 0-1 15H7L6 6m4 5v6m4-6v6',
+  edit:'m4 16 13-13 4 4-13 13-5 1zM14 6l4 4',
+  bar:'M4 20V9h3v11zm7 0V3h3v17zm7 0V13h3v7z',
+  horizontal:'M4 4h12v3H4zm0 7h17v3H4zm0 7h8v3H4z',
+  line:'M3 18l6-8 5 4 7-10', area:'M3 20V12l5-6 6 8 7-9v15z',
+  scatter:'M3 3v18h18M8 15h.5M12 8h.5M16 13h.5M20 5h.5',
+  donut:'M12 3a9 9 0 1 0 9 9h-5a4 4 0 1 1-4-4V3Zm3 0v6h6a9 9 0 0 0-6-6Z',
+  info:'M12 10v7m0-11v.5M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
+  move:'M3 12h18m-9-9v18M3 12l3-3m-3 3 3 3m15-3-3-3m3 3-3 3M12 3 9 6m3-3 3 3m-3 15-3-3m3 3 3-3',
+  menu:'M3 6h18M3 12h18M3 18h18',folder:'M3 5h7l2 3h9v12H3z',
+  undo:'m9 5-6 6 6 6m-6-6h11q7 0 7 8',redo:'m15 5 6 6-6 6m6-6H10q-7 0-7 8',
+  arrow:'M4 12h16m-6-6 6 6-6 6',flash:'M14 2 4 14h7l-1 8 10-13h-7z',
+  settings:'M3 7h5m4 0h9M8 5h4v4H8zm-5 12h9m4 0h5m-9-2h4v4h-4z',
+  shield:'M12 3 4 6v6q0 6 8 10 8-4 8-10V6zM8 12l3 3 5-6',
+  link:'M9 15l6-6m-5-1 3-3a4 4 0 0 1 6 6l-3 3m-6-4-5 5a4 4 0 0 0 6 6l3-3'
+}
+const esc=(value        )=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
+const icon=(key       ,size=16)=>'<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(key==='dots'?3.4:1.7)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+(paths[key]||paths.info)+'"/></svg>'
+const button=(action       ,key       ,title       ,text='',cls='')=>'<button type="button" class="'+cls+'" data-act="'+esc(action)+'" title="'+esc(title)+'" aria-label="'+esc(title)+'">'+(key?icon(key):'')+(text?'<span>'+esc(text)+'</span>':'')+'</button>'
+const opts=(items         ,selected        ,blank        )=> (blank!=null?'<option value="">'+esc(blank)+'</option>':'')+items.map(i=>'<option value="'+esc(i)+'" '+(i===selected?'selected':'')+'>'+esc(i)+'</option>').join('')
+const number=(x       )=>x.toLocaleString('en-US',{maximumFractionDigits:2})
+function tiny(value       ) {return Math.abs(value)>=1000000?+(value/1e6).toFixed(1)+'M':Math.abs(value)>=1000?+(value/1000).toFixed(1)+'k':number(value)}
+const colors=['#9489ff','#49d9c4','#57b9fa','#ee96db','#f9b35b','#68df88','#fb7d87','#c5aeff']
+const titles                    ={bar:'Bar',horizontal:'Horizontal bar',line:'Line',area:'Area',scatter:'Scatter',donut:'Pie / Donut'}
+function switcher(c       ) {
+  return '<div class="switcher" aria-label="Chart types">'+plots.map(p=>button('plot:'+p,p,titles[p],'',p===(c.plot||'bar')?'on':'')).join('')+'</div>'
+}
+const toolKey=(s     )=>s.kind==='chart'?'chart':s.kind
+const initials=(s     )=>'<span class="mark '+s.kind+'">'+icon(toolKey(s),18)+'</span>'
+function distribution(f        ) {
+  const top=Math.max(1,...f.bins)
+  return '<div class="hist" aria-label="Distribution of up to 512 rows" title="Up to 512 rows · '+(isNumber(f.type)?'equal-width bins':'most frequent values')+'">'+f.bins.map(n=>'<i style="height:'+Math.max(2,Math.round(20*n/top))+'px"></i>').join('')+'</div>'
+}
+function download(blob     ,name       ) {
+  const url=URL.createObjectURL(blob),a=document.createElement('a')
+  a.href=url;a.download=name;document.body.append(a);a.click();a.remove()
+  setTimeout(()=>URL.revokeObjectURL(url),30000)
+}
+function renderDataRow(row    ,fields         ,index       ) {
+  return '<tr><td class="index">'+index+'</td>'+fields.map(f=>{
+    const v=row[f.name],value=v==null?'<em>NULL</em>':esc(typeof v==='number'&&!Number.isInteger(v)?+v.toFixed(6):v)
+    return '<td title="'+esc(v)+'">'+value+'</td>'
+  }).join('')+'</tr>'
+}
+                                                                                      
+function derivePlot(rows      ,fields         ,cfg       ) {
+  const p=resolveChart(cfg,fields),values=rows.filter(r=>r[p.y]!=null&&Number.isFinite(+r[p.y] ))
+  const groups=[...new Set(values.map(r=>p.color?String(r[p.color]??'NULL'):'All'))]
+  const points=values.map(r=>({label:String(r[p.x]??'NULL'),value:Number(r[p.y]),group:p.color?String(r[p.color]??'NULL'):'All'}))
+  return {p,points,groups}
+}
+async function exportChart(el            ,format       ,title       ) {
+  const original=el.querySelector('svg')
+  if(!original)throw Error('Choose numeric data before exporting.')
+  const svg=original.cloneNode(true)                 
+  const rect=original.viewBox.baseVal,width=rect.width||el.clientWidth||320,height=rect.height||el.clientHeight||200
+  svg.setAttribute('xmlns','http://www.w3.org/2000/svg')
+  svg.setAttribute('viewBox','0 -32 '+width+' '+(height+32))
+  svg.setAttribute('width',String(width*2));svg.setAttribute('height',String((height+32)*2))
+  const bg=document.createElementNS('http://www.w3.org/2000/svg','rect')
+  bg.setAttribute('x','0');bg.setAttribute('y','-32');bg.setAttribute('width',String(width));bg.setAttribute('height',String(height+32));bg.setAttribute('fill','#121720');svg.prepend(bg)
+  const heading=document.createElementNS('http://www.w3.org/2000/svg','text')
+  heading.setAttribute('x','12');heading.setAttribute('y','-9');heading.setAttribute('fill','#f3f4ff')
+  heading.setAttribute('font-size','13');heading.setAttribute('font-family','Arial, sans-serif')
+  heading.textContent=title;svg.append(heading)
+  const blob=new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml;charset=utf-8'})
+  const file=(title.replace(/[^a-z0-9._-]+/gi,'-')||'chart').slice(0,60)
+  if(format==='svg')return download(blob,file+'.svg')
+  const img=new Image(),url=URL.createObjectURL(blob)
+  try{
+    img.src=url;await img.decode()
+    const canvas=document.createElement('canvas');canvas.width=width*3;canvas.height=(height+32)*3
+    canvas.getContext('2d') .drawImage(img,0,0,canvas.width,canvas.height)
+    const png=await new Promise      ((res,rej)=>canvas.toBlob(b=>b?res(b):rej(Error('PNG encoding failed')),'image/png'))
+    download(png,file+'.png')
+  }finally{URL.revokeObjectURL(url)}
+}
+
+
+
+                                        
+const drawPortable          =(el,rows,fields,cfg)=>{
+  const {p,points,groups}=derivePlot(rows,fields,cfg)
+  if(!points.length){el.textContent='Select a numeric Y column.';return ()=>{}}
+  const w=342,h=163,x0=38,y0=9,y1=h-25,x1=w-9
+  const extent=points.map(d=>d.value)
+  const hi=Math.max(1,cfg.scaleMax||0,...extent),lo=Math.min(0,...extent),range=hi-lo
+  const color=(i       )=>colors[(p.color?groups.indexOf(points[i].group):p.plot==='donut'?i:0)%colors.length]
+  const y=(v       )=>y1-(v-lo)*(y1-y0)/range
+  const step=(x1-x0)/points.length
+  const continuous=p.plot==='scatter'&&points.every(d=>Number.isFinite(+d.label))
+  const minx=Math.min(...points.map(d=>+d.label)),maxx=Math.max(...points.map(d=>+d.label))
+  const x=(i       )=>continuous?x0+5+(+points[i].label-minx)*(x1-x0-10)/(maxx-minx||1):x0+step*(i+.5)
+  const txt=(x       ,y       ,v       ,anchor='middle')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="10" fill="#97a5bc" font-family="Arial, sans-serif">'+esc(v)+'</text>'
+  let pieces=''
+  if(p.plot==='donut'){
+    let angle=-Math.PI/2
+    const total=points.reduce((a,d)=>a+Math.abs(d.value),0)||1
+    points.forEach((d,i)=>{
+      const end=angle+Math.abs(d.value)/total*(Math.PI*2-0.00001)
+      const at=(a       )=>(w/2+57*Math.cos(a))+' '+(h/2+57*Math.sin(a))
+      pieces+='<path data-point="'+i+'" fill="none" stroke="'+color(i)+'" stroke-width="31" d="M '+at(angle)+' A 57 57 0 '+(end-angle>Math.PI?1:0)+' 1 '+at(end)+'"/>'
+      angle=end
+    })
+    pieces+=txt(w/2,h/2+4,tiny(total))
+  }else if(p.plot==='horizontal'){
+    const band=(h-15)/points.length
+    const dx=(v       )=>78+(w-106)*(v-lo)/range
+    points.forEach((d,i)=>{
+      const top=7+band*i
+      pieces+='<rect data-point="'+i+'" x="'+Math.min(dx(0),dx(d.value))+'" y="'+top+'" width="'+Math.abs(dx(d.value)-dx(0))+'" height="'+band*.7+'" rx="2" fill="'+color(i)+'"/>'
+      if(i%Math.ceil(points.length/7)===0)pieces+=txt(70,top+band*.35+3,d.label.slice(0,11),'end')+txt(dx(d.value)+3,top+band*.35+3,tiny(d.value),'start')
+    })
+  }else{
+    for(let i=0;i<=4;i++){
+      const v=lo+range*i/4, gy=y(v)
+      pieces+='<path d="M'+x0+' '+gy+'H'+x1+'" stroke="#2a3444" stroke-dasharray="3 3"/>'+txt(x0-6,gy+3,tiny(v),'end')
+    }
+    if(p.plot==='line'||p.plot==='area'){
+      groups.forEach((group,g)=>{
+        const idx=points.flatMap((d,i)=>d.group===group?[i]:[])
+        const path='M'+idx.map(i=>x(i)+' '+y(points[i].value)).join(' L')
+        if(p.plot==='area')pieces+='<path d="'+path+' L'+x(idx[idx.length-1])+' '+y(0)+' L'+x(idx[0])+' '+y(0)+' Z" fill="'+colors[g%colors.length]+'" opacity=".18"/>'
+        pieces+='<path d="'+path+'" stroke-width="2.5" fill="none" stroke="'+colors[g%colors.length]+'"/>'
+      })
+    }
+    points.forEach((d,i)=>{
+      const bar=Math.min(31,step*.62)
+      if(p.plot==='bar')pieces+='<rect data-point="'+i+'" x="'+(x(i)-bar/2)+'" y="'+Math.min(y(0),y(d.value))+'" width="'+bar+'" height="'+Math.max(.5,Math.abs(y(d.value)-y(0)))+'" rx="3" fill="'+color(i)+'"/>'
+      else pieces+='<circle data-point="'+i+'" cx="'+x(i)+'" cy="'+y(d.value)+'" r="4.5" fill="'+color(i)+'"/>'
+      if(i%Math.ceil(points.length/6)===0)pieces+=txt(x(i),h-6,d.label.length>8?d.label.slice(0,6)+'…':d.label)
+    })
+  }
+  el.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" width="100%" height="100%">'+pieces+'</svg><div class="tip" hidden></div>'
+  const tip=el.querySelector('.tip')               
+  el.onpointermove=e=>{
+    const index=(e.target              ).getAttribute('data-point')
+    if(index==null){tip.hidden=true;return}
+    const d=points[+index];tip.textContent=d.label+(p.color?' · '+d.group:'')+' : '+number(d.value)
+    tip.hidden=false
+  }
+  el.onpointerleave=()=>{tip.hidden=true}
+  return ()=>{el.onpointermove=null;el.onpointerleave=null}
+}
+
+
+                                                                  
+
+
+
+function cardSize(step     ) {
+  switch(step.kind){case 'chart':return {w:350,h:264};case 'join':return {w:224,h:156};default:return {w:206,h:143}}
+}
+function visibleSteps(steps       ,fold        ) {
+  if(!fold)return steps
+  return steps.filter(s=>!['enrich','customers'].includes(s.id)).map(s=>{
+    if(s.id==='orders')return {...s,x:s.x+290}
+    if(s.id==='join')return {...s,inputs:s.inputs.map(id=>id==='enrich'?'orders':id)}
+    return s
+  })
+}
+function anchor(step     ,side           ,port=0) {
+  const {w,h}=cardSize(step)
+  return {x:step.x+(side==='out'?w:0),y:step.y+h*(side==='in'&&step.kind==='join'?(port===0?.34:.72):.5)}
+}
+function spline(a                    ,b                    ) {
+  const delta=Math.max(46,Math.abs(b.x-a.x)*.49)
+  return 'M '+a.x+' '+a.y+' C '+(a.x+delta)+' '+a.y+', '+(b.x-delta)+' '+b.y+', '+b.x+' '+b.y
+}
+function wires(steps       ,results        ,fold        ) {
+  const nodes=visibleSteps(steps,fold)
+  let paths='',tags=''
+  for(const end of nodes)end.inputs.forEach((src,slot)=>{
+    const start=nodes.find(s=>s.id===src);if(!start)return
+    const a=anchor(start,'out'),b=anchor(end,'in',slot),path=spline(a,b)
+    const source=fold&&src==='orders'&&end.id==='join'?results.enrich:results[src]
+    const alert=source?.alerts.find(d=>d.kind==='fan')||source?.alerts[0]
+    const cls=alert?'danger':''
+    const name=source?.error?'Error':source?number(source.count)+' rows':'…'
+    const pathId=esc(end.id)+':'+slot
+    paths+='<path class="wire '+cls+'" d="'+path+'"/><path class="hit" data-disconnect="'+pathId+'" d="'+path+'"><title>Double-click to disconnect</title></path>'
+    tags+='<button class="edge-label '+cls+'" style="left:'+((a.x+b.x)/2)+'px;top:'+((a.y+b.y)/2)+'px" data-act="edge:'+pathId+'" title="Inspect connection · double-click the wire to disconnect">'+esc(name)+(alert?'<b>'+icon('warning',11)+esc(alert.text)+'</b>':'')+'</button>'
+  })
+  return '<svg class="wires" width="1" height="1">'+paths+'<path id="live-wire"/></svg>'+tags
+}
+function card(step     ,selected       ,results        ,fold        ) {
+  const s=step,c=s.cfg,res=results[s.id],{w,h}=cardSize(s),alert=res?.alerts[0],isChart=s.kind==='chart'
+  const fan=alert?.kind==='fan'
+  const label=s.kind==='join'&&s.id!=='enrich'?c.mode+' JOIN':selfLabel(s)
+  let body=''
+  const line=(k       ,v       )=>'<div class="kv"><span>'+esc(k)+'</span><strong title="'+esc(v)+'">'+esc(v)+'</strong></div>'
+  if(res?.error)body='<div class="node-error">'+icon('warning',14)+esc(res.error.slice(0,72))+'</div>'
+  else if(isChart){
+    const p=resolveChart(c,res?.fields||[]),total=(res?.chartRows||[]).reduce((sum,d)=>sum+Number(d[p.y]||0),0)
+    body='<div class="plot" data-chart="'+esc(s.id)+'"></div><div class="chart-bottom"><span>'+(p.y==='revenue'?'$':'')+number(total)+' <small>total</small></span>'+button('save:svg','download','Export SVG','SVG')+button('save:png','download','Export PNG','PNG')+'</div>'
+  }else if(s.kind==='source'){
+    const fields=res?.fields||[]
+    body='<div class="source-count"><b>'+number(res?.count||0)+'</b> rows <i>·</i> '+fields.length+' columns</div><p class="source-field">'+icon('preview',13)+esc(fields.slice(0,2).map(f=>f.name).join(', '))+(fields.length>2?' …':'')+'</p>'
+  }else if(s.kind==='join')body=line('Type',c.mode||'LEFT')+line('On',(c.left||'–')+' = '+(c.right||'–'))
+  else if(s.kind==='aggregate')body=line('Group by',c.group||'All rows')+line('Metric',(c.fn||'SUM')+'('+(c.metric||'*')+')')
+  else if(s.kind==='derive')body=line('Column',c.alias||'New column')+line('SQL',c.expr||'–')
+  else body=line('Column',c.column||'Select a field')+line('Condition',(c.op||'=')+' '+(c.value||''))
+  const status=alert?'<span class="amber">'+icon('warning',13)+esc(alert.text)+'</span>':res?.error?'<span class="amber">Check setup</span>':res?'<span class="good">'+icon('check',13)+number(res.count)+' rows</span>':'<span>Running…</span>'
+  const prep=fold&&s.id==='orders'
+  return '<article tabindex="0" aria-label="'+esc(label)+'" data-id="'+esc(s.id)+'" class="node '+s.kind+(selected===s.id?' selected':'')+(alert?' warn':'')+(res?.error?' faulty':'')+'" style="width:'+w+'px;height:'+h+'px;left:'+s.x+'px;top:'+s.y+'px">'+
+    '<header>'+initials(s)+'<strong title="'+esc(label)+'">'+esc(label)+'</strong>'+button('node-menu','dots','Node menu')+'</header>'+
+    '<section>'+body+'</section>'+
+    (!isChart?'<footer>'+(prep?button('expand','plus','Show customers and lookup','Customers','expand'):status)+button('visualize','chart','Visualize '+label,'Visualize →','quick')+'</footer>':'')+
+    Array.from({length:need(s.kind)},(_,i)=>'<button data-port="in" data-slot="'+i+'" title="'+(s.kind==='join'?(i===0?'Left':'Right')+' input':'Input')+'" class="port in" style="top:'+(anchor(s,'in',i).y-s.y)+'px"></button>').join('')+
+    '<button data-port="out" class="port out" title="Connect output" style="top:'+(h/2)+'px"></button></article>'
+}
+function palette() {
+  return (Object.keys(labels)          ).map(k=>'<button class="palette-item '+k+'" draggable="true" data-act="add:'+k+'" title="Add '+labels[k]+'"><span class="mark '+k+'">'+icon(k,18)+'</span><span>'+labels[k]+'</span></button>').join('')
+}
+
+
+
+                                                                    
+
+const select=(label       ,field       ,options       )=>'<label><span>'+esc(label)+'</span><select data-cfg="'+field+'" aria-label="'+esc(label)+'">'+options+'</select></label>'
+const input=(label       ,field       ,value        ,type='text',extra='')=>'<label class="'+(field==='expr'?'wide':'')+'"><span>'+esc(label)+'</span><input aria-label="'+esc(label)+'" data-cfg="'+field+'" type="'+type+'" value="'+esc(value)+'" '+extra+' /></label>'
+function configure(s     ,results        ,tables       ) {
+  const c=s.cfg,fields=results[s.inputs[0]]?.fields||[], cols=fields.map(f=>f.name)
+  const nums=fields.filter(f=>isNumber(f.type)).map(f=>f.name)
+  const other=(results[s.inputs[1]]?.fields||[]).map(f=>f.name)
+  let body=''
+  switch(s.kind){
+    case 'source':
+      body=select('Dataset','dataset','<option value="">Select dataset…</option>'+Object.keys(tables).map(key=>'<option value="'+esc(key)+'" '+(c.dataset===key?'selected':'')+'>'+esc(tables[key].name)+'</option>').join(''))+button('replace','upload','Change file','Upload file','secondary');break
+    case 'filter':
+      body=select('Column','column',opts(cols,c.column,'Choose…'))+select('Operator','op',opts(opList,c.op))+(c.op?.startsWith('IS ')?'':input('Value','value',c.value));break
+    case 'join':
+      body=select('Join type','mode',opts(joins,c.mode))+select('Left key','left',opts(cols,c.left,'Choose…'))+select('Right key','right',opts(other,c.right,'Choose…'))+
+        '<label class="check"><input type="checkbox" data-cfg="dedup" '+(c.dedup?'checked':'')+' />Deduplicate right keys</label>';break
+    case 'aggregate':
+      body=select('Group by','group',opts(cols,c.group,'All rows'))+select('Function','fn',opts(aggs,c.fn))+select('Metric','metric',opts(['AVG','SUM'].includes(c.fn||'SUM')?nums:cols,c.metric,c.fn==='COUNT'?'* (all rows)':'Choose…'))+input('Output name','alias',c.alias);break
+    case 'derive':body=input('Column name','alias',c.alias)+input('SQL expression','expr',c.expr,'text','placeholder="amount * 1.2"');break
+    case 'chart':{
+      const p=resolveChart(c,fields)
+      body=switcher(c)+input('Chart title','title',c.title)+select('X-axis','x',opts(cols,p.x))+select('Y-axis','y',opts(nums,p.y,'Numeric…'))+
+        select('Color by','color',opts(cols,p.color,'None'))+select('Sort Y','order',opts(['DESC','ASC'],p.order))+input('Top N','limit',p.limit,'number','min="1" max="200"')+
+        button('save:png','download','Download chart PNG','PNG','secondary')+button('save:svg','download','Download chart SVG','SVG','secondary')
+      break
+    }
+  }
+  return '<div class="config">'+body+'</div>'
+}
+function banner(s     ,r                 ,results        ) {
+  if(!r)return ''
+  if(r.error)return '<div class="banner error">'+icon('warning',18)+'<span>'+esc(r.error)+'</span></div>'
+  const fan=r.alerts.find(a=>a.kind==='fan')
+  if(fan){
+    const name=s.id==='join'&&s.inputs[1]==='discounts'?'discounts.':''
+    const problem=s.id==='join'&&name&&s.cfg.right==='order_id'?' Revenue may be overstated.':''
+    return '<div class="banner">'+icon('warning',19)+'<strong>Join fan-out +'+fan.percent+'%</strong><span>Duplicate keys in <code>'+esc(name+s.cfg.right)+'</code> increased rows from '+number(results[s.inputs[0]].count)+' to '+number(r.count)+'.'+problem+'</span>'+button('fix','flash','Deduplicate right keys','Deduplicate','fix')+'</div>'
+  }
+  if(r.alerts.length)return '<div class="banner">'+icon('warning',18)+'<strong>'+esc(r.alerts[0].text)+'</strong><span>'+esc(r.alerts[0].details)+'</span></div>'
+  if(s.kind==='join'&&s.cfg.dedup)return '<div class="banner solved">'+icon('check',18)+'<strong>Right keys deduplicated</strong><span>One row per right key, using all columns for ordering. Confirm this matches your business rules.</span>'+button('fix','undo','Restore duplicates','Restore')+'</div>'
+  return ''
+}
+function report(r       ) {
+  const alerts=r.alerts.map(a=>'<section class="detail"><h4>'+icon('warning')+esc(a.text)+'</h4><p>'+esc(a.details)+'</p>'+
+    (a.keys?.length?'<h5>Top offending keys</h5><table><thead><tr><th>Key</th><th>Right matches</th><th>Extra rows</th></tr></thead><tbody>'+a.keys.map(k=>'<tr><td>'+esc(k.key)+'</td><td>'+k.matches+'</td><td>+'+k.extra+'</td></tr>').join('')+'</tbody></table>':'')+'</section>').join('')
+  const profiles=r.fields.map(f=>'<section class="profile"><div><b>'+esc(f.name)+'</b><small>'+esc(f.type)+'</small></div>'+distribution(f)+'<span>'+number(f.distinct)+' distinct</span><span>'+number(f.nulls*100/(r.count||1))+'% NULL</span></section>').join('')
+  return '<div class="diagnostics"><div>'+(alerts||'<div class="empty">'+icon('check')+'No cardinality or NULL alerts.</div>')+'</div><div class="profiles">'+profiles+'</div></div>'
+}
+function preview(r       ,rows      ,page       ,pageSize       ) {
+  const ordered=[...r.fields].sort((a,b)=>{
+    const order=['order_id','category','amount','promo_code']
+    const score=(name       )=>order.includes(name)?order.indexOf(name):5
+    return score(a.name)-score(b.name)
+  })
+  return '<div class="table-wrap"><table class="preview-table"><thead><tr><th class="index">#</th>'+
+    ordered.map(f=>'<th><div><b>'+esc(f.name)+'</b><small>'+esc(f.type)+'</small></div><div class="meta">'+distribution(f)+'<span>'+number(f.nulls*100/(r.count||1))+'% NULL · '+number(f.distinct)+' unique</span></div></th>').join('')+
+    '</tr></thead><tbody>'+rows.map((row,i)=>renderDataRow(row,ordered,page*pageSize+i+1)).join('')+
+    '</tbody></table>'+(!r.count?'<div class="empty">No rows match this step.</div>':'')+'</div>'+
+    '<div class="paging"><span>'+number(r.count?page*pageSize+1:0)+'–'+number(Math.min(r.count,(page+1)*pageSize))+' of '+number(r.count)+' rows</span><div>'+button('prev','left','Previous page')+'<span>Page '+(page+1)+' / '+Math.max(1,Math.ceil(r.count/pageSize))+'</span>'+button('next','right','Next page')+'</div></div>'
+}
+                                                      
+function drawer(s     ,steps       ,tables       ,results        ,tab    ,page       ,rows      ,showConfig        ) {
+  const r=results[s.id], tabs      =['Preview','Diagnostics','Compiled SQL']
+  let content=''
+  if(!r)content='<div class="empty">Running pipeline…</div>'
+  else if(r.error)content='<div class="empty">Check this node’s columns, expression or input ports.</div>'
+  else if(tab==='Diagnostics')content=report(r)
+  else if(tab==='Compiled SQL'){
+    try{content='<div class="code-pane">'+button('copy-node','copy','Copy compiled SQL','Copy')+'<pre>'+esc(compile(steps,tables,schemas(results),s.id).sql)+'</pre></div>'}
+    catch(e){content='<div class="empty">'+esc(e)+'</div>'}
+  }else content=preview(r,rows,page,20)
+  return '<div class="resizer" title="Drag to resize inspector"></div><div class="drawer-head">'+
+    '<div class="drawer-title">'+initials(s)+'<b>'+esc(selfLabel(s))+'</b></div><div class="tabs">'+
+    tabs.map((name,i)=>button('tab:'+name,['preview','warning','code'][i],name,name,tab===name?'active':'')).join('')+
+    '</div><div class="drawer-actions">'+button('config','settings','Configure node','Configure',showConfig?'active':'')+
+    (s.kind!=='chart'?button('visualize','chart','Create connected chart','Visualize →'):'')+button('close','close','Close inspector')+'</div></div>'+
+    banner(s,r,results)+(showConfig?configure(s,results,tables):'')+'<div class="drawer-body">'+content+'</div>'
+}
+
+
+
+
+function topbar(local        ){
+  return '<div class="brand"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M4 7h22m-22 9h15m-15 9h7" stroke="#9889ff" stroke-width="4" stroke-linecap="round"/><circle cx="26" cy="7" r="4" fill="#aea5ff"/><circle cx="19" cy="16" r="4" fill="#8b75ff"/><circle cx="11" cy="25" r="4" fill="#6855da"/></svg><b>Flow<span>SQL</span></b></div>'+
+    '<div class="doc">'+icon('folder',17)+'<span id="project-title">E-Commerce Revenue Bug Hunt</span>'+button('project','down','Project menu')+'</div>'+
+    '<div class="right">'+(local?'<span class="edition" title="Independent browser preview. Use the npm build for DuckDB, Parquet and full SQL.">JS preview</span>':'')+
+    '<span id="status" role="status"></span>'+button('run','play','Run pipeline','Run','secondary')+button('export','code','Export SQL / Python','Export code','primary')+'</div>'
+}
+function stageMarkup(){
+  return '<div class="world"><div id="lines"></div><div id="cards"></div></div>'+
+    '<div class="toolbar">'+button('add-menu','plus','Add node','Add node','primary')+
+    '<div class="palette">'+palette()+'</div><div class="toolbar-end">'+button('undo','undo','Undo')+button('redo','redo','Redo')+button('fit','fit','Fit pipeline')+'</div></div>'+
+    '<div class="zoom">'+button('out','minus','Zoom out')+'<button data-act="normal" id="percent" title="Reset zoom"></button>'+button('in','plus','Zoom in')+button('fit','fit','Fit view')+'</div>'+
+    '<div class="stage-note">'+icon('move',14)+' Drag canvas to pan <i>·</i> Scroll to zoom</div>'+
+    '<div class="mini-alert" hidden></div>'
+}
+function overlays(){
+  return '<div id="popover" hidden></div><div id="modal" hidden></div><div id="notice" role="status" hidden></div><input id="upload" type="file" accept=".csv,.parquet" hidden/>'
+}
+const shell=(local        )=>'<main class="app bg-obsidian text-slate-100"><header class="topbar">'+topbar(local)+'</header><section class="stage">'+stageMarkup()+'</section><section class="drawer"></section>'+overlays()+'</main>'
+
+
+
+                                                                                         
+
+
+
+                                        
+
+                                       
+
+function mountStudio(app            ,execute          ,drawChart          ,portable=false) {
+  const $=(selector       )=>app.querySelector(selector)               
+  const stage=$('.stage'),world=$('.world'),panel=$('.drawer'),pop=$('#popover'),modal=$('#modal')
+  const file=$('#upload')                    
+  let graph=demo(),tables=sample(),selected='join',tab    ='Preview',fold=true,showConfig=false
+  let page=0,rows      =[],results        ={},session                  
+  let tx=0,ty=0,zoom=1,busy=false,generation=0,timer=0,toastTimer=0,disposers             =[]
+  let counter=0,replaceId='',disposed=false,sqlMode               ='sql',running=false
+  let size=Math.min(345,Math.max(235,innerHeight*.405))
+  let history         =[],future         =[]
+  const previous=()=>JSON.parse(JSON.stringify(graph))          
+  const active=()=>graph.find(s=>s.id===selected)
+  const clamp=(x       ,min       ,max       )=>Math.max(min,Math.min(max,x))
+  const canvasSteps=()=>visibleSteps(graph,fold)
+  const message=(e        )=>e instanceof Error?e.message:String(e)
+  const abort=new AbortController()
+  const signal=abort.signal
+  function notice(text       ) {
+    const n=$('#notice');n.textContent=text;n.hidden=false
+    clearTimeout(toastTimer);toastTimer=window.setTimeout(()=>{n.hidden=true},3900)
+  }
+  function saveHistory(snapshot=previous()){
+    history.push(snapshot);if(history.length>45)history.shift();future=[]
+  }
+  function transform() {
+    world.style.transform='translate('+tx+'px,'+ty+'px) scale('+zoom+')'
+    const unit=20*zoom
+    stage.style.backgroundSize=unit+'px '+unit+'px';stage.style.backgroundPosition=tx+'px '+ty+'px'
+    $('#percent').textContent=Math.round(zoom*100)+'%'
+  }
+  function fit() {
+    const nodes=canvasSteps()
+    if(!nodes.length){tx=20;ty=80;zoom=1;transform();return}
+    const xmin=Math.min(...nodes.map(n=>n.x)),ymin=Math.min(...nodes.map(n=>n.y))
+    const width=Math.max(...nodes.map(n=>n.x+cardSize(n).w))-xmin
+    const height=Math.max(...nodes.map(n=>n.y+cardSize(n).h))-ymin
+    const w=stage.clientWidth,h=stage.clientHeight
+    const scale=Math.min((w-74)/width,(h-100)/height,1.26)
+    zoom=clamp(scale,w<720?.51:.32,1.26)
+    tx=w<720?26-xmin*zoom:(w-width*zoom)/2-xmin*zoom
+    ty=56+Math.max(2,(h-101-height*zoom)/2)-ymin*zoom
+    transform()
+  }
+  function point(clientX       ,clientY       ) {
+    const box=stage.getBoundingClientRect()
+    return {x:(clientX-box.left-tx)/zoom,y:(clientY-box.top-ty)/zoom}
+  }
+  function scale(z       ,x=stage.clientWidth/2,y=stage.clientHeight/2) {
+    z=clamp(z,.22,2.5);tx=x-(x-tx)*z/zoom;ty=y-(y-ty)*z/zoom;zoom=z;transform()
+  }
+  function status(){
+    const errors=Object.values(results).filter(r=>r.error).length,alerts=Object.values(results).flatMap(r=>r.alerts)
+    $('#status').innerHTML='<i class="'+(busy?'pending':errors?'failed':'')+'"></i>'+(busy?'Running…':errors?errors+' to fix':portable?'Local preview':'DuckDB · Live')
+    const mini=$('.mini-alert')
+    mini.hidden=!alerts.length||!!active()
+    if(!mini.hidden)mini.innerHTML=button('alert','warning',alerts[0].text,alerts[0].text)
+    for(const [action,event]of [['undo',history.length],['redo',future.length]]         )($('[data-act="'+action+'"]')                     ).disabled=!event
+  }
+  function renderGraph(){
+    disposers.forEach(fn=>fn());disposers=[]
+    $('#lines').innerHTML=wires(graph,results,fold)
+    $('#cards').innerHTML=canvasSteps().map(n=>card(n,selected,results,fold)).join('')
+    app.querySelectorAll             ('[data-chart]').forEach(el=>{
+      const node=graph.find(s=>s.id===el.dataset.chart) 
+      const r=results[node.id]
+      if(!r||r.error)return
+      try{disposers.push(drawChart(el,r.chartRows||r.rows,r.fields,node.cfg))}catch(e){el.textContent=message(e)}
+    })
+    status()
+  }
+  function inspect(){
+    const s=active()
+    panel.hidden=!s
+    panel.style.height=clamp(size,175,Math.max(180,app.clientHeight-210))+'px'
+    if(!s){panel.innerHTML='';return}
+    panel.innerHTML=drawer(s,graph,tables,results,tab,page,rows,showConfig)
+    const prev=panel.querySelector                   ('[data-act="prev"]'),next=panel.querySelector                   ('[data-act="next"]')
+    if(prev)prev.disabled=page===0
+    if(next)next.disabled=(page+1)*20>=(results[s.id]?.count||0)
+  }
+  function choose(id       ,config=false,nextTab    ='Preview') {
+    const step=graph.find(n=>n.id===id)
+    selected=id;tab=nextTab;page=0;rows=results[id]?.rows||[];showConfig=config||step?.kind==='chart'||!!results[id]?.error
+    if(fold&&(id==='enrich'||id==='customers')){fold=false;renderGraph();requestAnimationFrame(fit)}
+    app.querySelectorAll             ('.node').forEach(node=>node.classList.toggle('selected',node.dataset.id===id))
+    inspect();status()
+  }
+  async function changePage(delta       ){
+    const id=selected,current=session,n=page+delta
+    if(!current||n<0||n*20>=results[id].count)return
+    try{
+      const data=await current.page(id,n*20,20)
+      if(current===session&&id===selected){rows=data;page=n;inspect()}
+    }catch(e){notice(message(e))}
+  }
+  async function executeLatest(){
+    if(running||disposed)return
+    const rev=generation, snapshot=previous()
+    running=true
+    try{
+      const next=await execute(snapshot,tables)
+      if(disposed||generation!==rev){await next.close();return}
+      const old=session;session=next;results=next.results
+      rows=results[selected]?.rows||[];page=0
+      busy=false;renderGraph();inspect()
+      if(old)await old.close()
+    }catch(e){
+      busy=false;notice(message(e));status()
+      $('#status').textContent='Engine error'
+      panel.innerHTML='<div class="banner error"><strong>Execution failed</strong><span>'+esc(message(e))+'</span>'+button('run','reset','Try again','Retry')+'</div>'
+    }finally{running=false;if(generation!==rev&&!disposed)void executeLatest()}
+  }
+  function run(delay=0) {
+    generation++;busy=true;status();clearTimeout(timer)
+    timer=window.setTimeout(()=>void executeLatest(),delay)
+  }
+  function update(change         ){
+    saveHistory();change()
+    renderGraph();inspect();run(70)
+  }
+  function undo(redo        ) {
+    const source=redo?future:history,other=redo?history:future
+    if(!source.length)return
+    other.push(previous());graph=source.pop() 
+    if(!active())selected=''
+    if(!graph.some(s=>s.id==='enrich'))fold=false
+    renderGraph();inspect();run()
+  }
+  function showMenu(html       ,x       ,y       ){
+    pop.innerHTML=html;pop.hidden=false
+    pop.style.left=clamp(x,8,innerWidth-pop.offsetWidth-8)+'px'
+    pop.style.top=clamp(y,8,innerHeight-pop.offsetHeight-8)+'px'
+  }
+  function add(kind     ,source='',pos                     ,dataset=''){
+    const src=canvasSteps().find(s=>s.id===source)
+    const fields=results[source]?.fields||[],names=fields.map(f=>f.name),numeric=fields.find(f=>isNumber(f.type)&&!f.name.endsWith('_id'))?.name||''
+    const cfg       =kind==='source'?{dataset:dataset||'orders'}:kind==='filter'?{column:names[0],op:'=',value:String(results[source]?.rows[0]?.[names[0]]??'')}:
+      kind==='join'?{mode:'LEFT',left:names[0]}:kind==='aggregate'?{group:fields.find(f=>!isNumber(f.type))?.name,fn:numeric?'SUM':'COUNT',metric:numeric}:
+      kind==='derive'?{alias:'new_value',expr:numeric?'"'+numeric.replaceAll('"','""')+'" * 1.2':'1'}:{...inferAxes(fields),plot:'bar',limit:12,title:'New chart',order:'DESC'}
+    const id='node_'+(++counter)
+    const label=kind==='source'?tables[cfg.dataset ].name:labels[kind]
+    const center=point(stage.clientWidth/2,stage.getBoundingClientRect().top+stage.clientHeight/2)
+    const nb     ={id,kind,cfg,label,inputs:Array.from({length:need(kind)},(_,i)=>i===0?source:''),x:pos?.x??(src?src.x+cardSize(src).w+115:center.x-100),y:pos?.y??(src?src.y:center.y-75)}
+    if(!pos)while(canvasSteps().some(n=>Math.abs(n.x-nb.x)<cardSize(n).w+15&&Math.abs(n.y-nb.y)<cardSize(n).h+15))nb.y+=185
+    saveHistory();graph=[...graph,nb];renderGraph();choose(id,true);run()
+    const bounds=cardSize(nb)
+    if((nb.x+bounds.w)*zoom+tx>stage.clientWidth||nb.x*zoom+tx<0||(nb.y+bounds.h)*zoom+ty>stage.clientHeight||nb.y*zoom+ty<46){
+      tx=(stage.clientWidth-bounds.w*zoom)/2-nb.x*zoom
+      ty=Math.max(58,(stage.clientHeight-bounds.h*zoom)/2)-nb.y*zoom;transform()
+    }
+  }
+  function remove(){
+    const id=selected
+    update(()=>{graph=graph.filter(s=>s.id!==id).map(s=>({...s,inputs:s.inputs.map(i=>i===id?'':i)}));fold=false;selected=''})
+  }
+  function removeWire(target       ,slot       ){
+    const s=graph.find(n=>n.id===target)
+    if(!s)return
+    update(()=>{s.inputs[slot]='';fold=false});choose(target,true)
+  }
+  function attach(source       ,target       ,slot       ){
+    try{
+      const next=connect(graph,source,target,slot)
+      const s=next.find(n=>n.id===target) 
+      s.cfg={...s.cfg}
+      const fields=results[source]?.fields||[],first=fields[0]?.name
+      if(s.kind==='join'){
+        const opposite=slot===0?s.cfg.right:s.cfg.left
+        const key=fields.find(f=>f.name===opposite)?.name||first
+        if(slot===0)s.cfg.left=key;else s.cfg.right=key
+      }else if(s.kind==='filter')s.cfg.column=first
+      else if(s.kind==='aggregate'&&!s.cfg.metric){s.cfg.fn='COUNT';s.cfg.metric=''}
+      else if(s.kind==='chart')Object.assign(s.cfg,inferAxes(fields))
+      update(()=>{graph=next;fold=false});choose(target,true)
+    }catch(e){notice(message(e))}
+  }
+  function editConfig(field       ,value        ){
+    const step=active();if(!step)return
+    update(()=>{
+      step.cfg={...step.cfg,[field]:value}
+      if(field==='y')delete step.cfg.scaleMax
+      if(field==='dataset')step.label=tables[step.cfg.dataset ]?.name||'Source'
+      if(field==='fn'&&value==='COUNT')step.cfg.metric=''
+      if(field==='fn'&&['SUM','AVG'].includes(String(value))&&!step.cfg.metric)
+        step.cfg.metric=results[step.inputs[0]]?.fields.find(f=>isNumber(f.type))?.name
+    })
+  }
+  function exportContent(mode               ,only=false) {
+    const error=graph.find(n=>results[n.id]?.error)
+    if(error&&!only)throw Error('Resolve '+error.label+' before exporting the pipeline.')
+    return compile(graph,tables,schemas(results),only?selected:undefined)[mode]
+  }
+  function openExport(mode               ){
+    if(busy)throw Error('Wait for the current run to finish.')
+    const code=exportContent(mode)
+    sqlMode=mode;modal.hidden=false
+    modal.innerHTML='<section class="dialog" role="dialog" aria-modal="true" aria-label="Export pipeline"><header><strong>Export pipeline</strong>'+button('hide-modal','close','Close export')+'</header><div class="tabs">'+
+      button('sql','code','SQL','SQL',mode==='sql'?'active':'')+button('python','code','Python','Python',mode==='python'?'active':'')+'</div><pre>'+esc(code)+'</pre><footer><span>Demo data is embedded. Keep uploaded files beside the script.</span>'+button('copy','copy','Copy code','Copy','secondary')+button('download','download','Download code','Download','primary')+'</footer></section>'
+    modal.querySelector('button')?.focus()
+  }
+  async function clipboard(text       ) {
+    try{await navigator.clipboard.writeText(text)}catch{
+      const temp=document.createElement('textarea');temp.value=text;app.append(temp);temp.select()
+      const ok=document.execCommand('copy');temp.remove()
+      if(!ok)throw Error('Clipboard blocked. Select and copy the code manually.')
+    }
+    notice('Copied to clipboard')
+  }
+  function reset(empty=false){
+    saveHistory();graph=empty?[]:demo();fold=!empty;selected=empty?'':'join';tab='Preview';showConfig=false;results={};rows=[];page=0
+    $('#project-title').textContent=empty?'Untitled pipeline':'E-Commerce Revenue Bug Hunt'
+    renderGraph();inspect();fit();run()
+  }
+  async function action(action       ,el            ,event           ){
+    const [name,arg,extra]=action.split(':'),s=active()
+    const box=el.getBoundingClientRect()
+    switch(name){
+      case 'run':run();break
+      case 'project':showMenu(button('demo','reset','Load demo','Revenue Bug Hunt')+button('new','plus','New pipeline','New pipeline')+button('upload','upload','Upload dataset','Upload CSV / Parquet')+(graph.some(n=>n.id==='enrich')?button('expand','join','Toggle customer lookup',fold?'Expand customer lookup':'Collapse customer lookup'):''),box.left-120,box.bottom+8);break
+      case 'demo':reset();break
+      case 'new':reset(true);break
+      case 'expand':fold=!fold;if(fold&&['customers','enrich'].includes(selected))selected='join';renderGraph();inspect();fit();break
+      case 'add-menu':showMenu('<div class="pop-title">Add a node</div>'+palette()+button('upload','upload','Upload dataset','Upload CSV / Parquet'),box.left,box.bottom+7);break
+      case 'add':if(arg==='source'){showMenu('<div class="pop-title">Local sources</div>'+button('upload','upload','Upload dataset','Upload CSV / Parquet')+Object.entries(tables).map(([k,t])=>button('dataset:'+k,'source',t.name,t.name)).join(''),box.left,box.bottom+4)}
+        else add(arg        ,selected);break
+      case 'dataset':add('source','',undefined,arg);break
+      case 'upload':case 'replace':replaceId=name==='replace'?selected:'';file.click();break
+      case 'undo':undo(false);break
+      case 'redo':undo(true);break
+      case 'in':scale(zoom*1.18);break
+      case 'out':scale(zoom/1.18);break
+      case 'normal':scale(1);break
+      case 'fit':fit();break
+      case 'alert':choose(graph.find(n=>results[n.id]?.alerts.length)?.id||'',false,'Diagnostics');break
+      case 'edge':showMenu(button('inspect:'+arg,'preview','Inspect destination','Inspect destination')+button('disconnect:'+arg+':'+extra,'clear','Disconnect wire','Disconnect wire'),event.clientX,event.clientY);break
+      case 'disconnect':removeWire(arg,+extra);break
+      case 'inspect':choose(arg);break
+      case 'node-menu':showMenu(button('config-open','settings','Configure','Configure')+button('visualize','chart','Create chart','Visualize →')+button('rename','edit','Rename','Rename')+button('remove','clear','Delete node','Delete node','delete'),box.left,box.bottom);break
+      case 'remove':remove();break
+      case 'rename':if(s){const value=prompt('Node name',selfLabel(s))?.trim();if(value)update(()=>{s.label=value.slice(0,80);if(s.kind==='chart')s.cfg.title=s.label})}break
+      case 'close':choose('');break
+      case 'tab':tab=arg       ;inspect();break
+      case 'prev':case 'next':await changePage(name==='prev'?-1:1);break
+      case 'config':showConfig=!showConfig;inspect();break
+      case 'config-open':showConfig=true;inspect();break
+      case 'visualize':if(s)add('chart',s.id);break
+      case 'fix':if(s)editConfig('dedup',!s.cfg.dedup);break
+      case 'plot':editConfig('plot',arg        );break
+      case 'save':if(s)await exportChart($('[data-chart="'+s.id+'"]'),arg,selfLabel(s));break
+      case 'export':case 'sql':case 'python':openExport(name==='python'?'python':'sql');break
+      case 'hide-modal':modal.hidden=true;break
+      case 'copy':case 'copy-node':await clipboard(exportContent(name==='copy-node'?'sql':sqlMode,name==='copy-node'));break
+      case 'download':download(new Blob([exportContent(sqlMode)],{type:'text/plain;charset=utf-8'}),'flowsql.'+(sqlMode==='sql'?'sql':'py'));break
+    }
+  }
+  async function upload(f     ){
+    if(!/\.(parquet|csv)$/i.test(f.name))throw Error('Choose a CSV or Parquet file.')
+    if(portable&&/\.parquet$/i.test(f.name))throw Error('Parquet requires the DuckDB-WASM build.')
+    if(!f.size||f.size>(portable?12:150)*1024*1024)throw Error('Choose a nonempty file under '+(portable?'12':'150')+' MiB.')
+    const key='file_'+(++counter)
+    tables[key]={name:f.name,bytes:new Uint8Array(await f.arrayBuffer()),format:/\.csv$/i.test(f.name)?'csv':'parquet'}
+    const target=graph.find(n=>n.id===replaceId)
+    if(target)update(()=>{target.cfg.dataset=key;target.label=f.name})
+    else add('source','',undefined,key)
+    replaceId=''
+  }
+  app.addEventListener('change',event=>{
+    const el=event.target                    
+    if(el===file){const f=el.files?.[0];if(f)void upload(f).catch(e=>notice(message(e)));el.value='';return}
+    if(el.dataset.cfg)editConfig(el.dataset.cfg,el.type==='checkbox'?el.checked:el.type==='number'?clamp(+el.value||1,1,200):el.value)
+  },{signal})
+  app.addEventListener('click',event=>{
+    const target=event.target               ,el=target.closest             ('[data-act]')
+    if(target===modal)modal.hidden=true
+    if(!target.closest('#popover')||el)pop.hidden=true
+    const id=target.closest             ('[data-id]')?.dataset.id
+    if(id&&id!==selected&&el)choose(id)
+    if(el)void action(el.dataset.act ,el,event).catch(e=>notice(message(e)))
+  },{signal})
+  app.addEventListener('dblclick',event=>{
+    const path=(event.target           ).closest            ('[data-disconnect]')?.dataset.disconnect
+    if(path){const [id,i]=path.split(':');removeWire(id,+i)}
+  },{signal})
+                                                                                                                                
+  let drag               
+  app.addEventListener('pointerdown',e=>{
+    if(e.button!==0&&e.button!==1)return
+    const el=e.target               
+    if(!el.closest('#popover'))pop.hidden=true
+    const target=el.closest             ('[data-id]'),id=target?.dataset.id||''
+    const port=el.closest             ('[data-port]')
+    const base={sx:e.clientX,sy:e.clientY,ox:tx,oy:ty,id}
+    if(el.closest('.resizer'))drag={...base,type:'resize',oy:size}
+    else if(!stage.contains(el))return
+    else if(port?.dataset.port==='out')drag={...base,type:'wire'}
+    else if(el.closest('button,input,select,.toolbar,.zoom,.stage-note,[data-disconnect]'))return
+    else if(id&&e.button===0){
+      if(el.closest('.plot')){choose(id);return}
+      const n=graph.find(s=>s.id===id) 
+      drag={...base,type:'move',ox:n.x,oy:n.y,start:previous()}
+    }else drag={...base,type:'pan'}
+    e.preventDefault();app.setPointerCapture(e.pointerId)
+  },{signal})
+  app.addEventListener('pointermove',e=>{
+    if(!drag)return
+    const d=drag,dx=e.clientX-d.sx,dy=e.clientY-d.sy
+    if(Math.abs(dx)+Math.abs(dy)>3)d.dragged=true
+    if(d.type==='resize'){size=clamp(d.oy-dy,175,app.clientHeight-210);panel.style.height=size+'px'}
+    if(d.type==='pan'){tx=d.ox+dx;ty=d.oy+dy;transform()}
+    if(d.type==='move'&&d.dragged){
+      const s=graph.find(n=>n.id===d.id) 
+      s.x=d.ox+dx/zoom;s.y=d.oy+dy/zoom
+      const n=canvasSteps().find(n=>n.id===d.id) ,card=$('[data-id="'+d.id+'"]')
+      card.style.left=n.x+'px';card.style.top=n.y+'px'
+      $('#lines').innerHTML=wires(graph,results,fold)
+    }
+    if(d.type==='wire'){
+      const s=canvasSteps().find(n=>n.id===d.id) 
+      $('#live-wire').setAttribute('d',spline(anchor(s,'out'),point(e.clientX,e.clientY)))
+      stage.classList.add('wiring')
+    }
+  },{signal})
+  function finish(e             ){
+    if(!drag)return
+    const d=drag;drag=undefined;stage.classList.remove('wiring')
+    if(app.hasPointerCapture(e.pointerId))app.releasePointerCapture(e.pointerId)
+    if(d.type==='wire'){
+      $('#live-wire')?.removeAttribute('d')
+      const port=document.elementFromPoint(e.clientX,e.clientY)?.closest             ('[data-port="in"]')
+      const id=port?.closest             ('[data-id]')?.dataset.id
+      if(id)attach(d.id,id,Number(port?.dataset.slot))
+      else if(e.type!=='pointercancel')notice('Drag the output onto an input port.')
+    }else if(d.type==='move'){
+      if(d.dragged)saveHistory(d.start)
+      else choose(d.id,graph.find(s=>s.id===d.id)?.kind!=='source')
+      status()
+    }else if(d.type==='pan'&&!d.dragged)choose('')
+  }
+  app.addEventListener('pointerup',finish,{signal});app.addEventListener('pointercancel',finish,{signal})
+  stage.addEventListener('wheel',e=>{
+    if((e.target               ).closest('.toolbar'))return
+    e.preventDefault();const rect=stage.getBoundingClientRect()
+    scale(zoom*Math.exp(-e.deltaY*.0013),e.clientX-rect.left,e.clientY-rect.top)
+  },{passive:false,signal})
+  app.addEventListener('dragstart',e=>{
+    const kind=(e.target               ).closest             ('[draggable]')?.dataset.act?.split(':')[1]
+    if(kind)e.dataTransfer?.setData('application/x-flowsql',kind)
+  },{signal})
+  stage.addEventListener('dragover',e=>e.preventDefault(),{signal})
+  stage.addEventListener('drop',e=>{
+    e.preventDefault()
+    const kind=e.dataTransfer?.getData('application/x-flowsql')        ,f=e.dataTransfer?.files[0]
+    if(f){replaceId='';void upload(f).catch(err=>notice(message(err)))}
+    else if(kind&&Object.hasOwn(labels,kind))add(kind,'',point(e.clientX,e.clientY))
+  },{signal})
+  window.addEventListener('keydown',e=>{
+    const el=e.target               
+    if(e.key==='Escape'){if(!modal.hidden)modal.hidden=true;else if(!pop.hidden)pop.hidden=true;else choose('');return}
+    if(el.matches('input,select,textarea')){if(e.key==='Enter')el.blur();return}
+    if(!modal.hidden)return
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo(e.shiftKey)}
+    else if(e.key==='Delete'&&active())remove()
+    else if(e.key==='0')fit()
+    else if(e.key==='Enter'&&el.matches('.node'))choose(el.dataset.id ,true)
+  },{signal})
+  window.addEventListener('resize',()=>{inspect();fit()},{signal})
+  renderGraph();inspect();fit();run()
+  return ()=>{disposed=true;abort.abort();clearTimeout(timer);clearTimeout(toastTimer);disposers.forEach(fn=>fn());void session?.close()}
+}
+
+
+document.getElementById("root").innerHTML=shell(true); mountStudio(document.querySelector(".app"),executeLocal,drawPortable,true);
+})()</script></body>
+</html>
