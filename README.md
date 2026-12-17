@@ -48,7 +48,7 @@ Open the localhost address Vite prints. Run `npm run dev` for development. Don't
 
 ## Verification status
 
-The portable edition passed **18 Node tests** and a standalone controller smoke test. Its deterministic fixture reproduced **+28% joined rows** and the expected before/after revenue. The original build environment blocked npm registry access, so the primary DuckDB-WASM build, Vitest run, and browser checks have **not** been verified. Treat this as a development build.
+The portable edition passed **18 Node tests** and a standalone controller smoke test. Its deterministic fixture reproduced **+28% joined rows** and the expected before/after revenue. [GitHub Actions passed](https://github.com/charmante01/FlowSQL/actions/runs/49940278881) on the source revision, including Vitest and the production DuckDB-WASM build. Interactive browser checks, including Parquet, image downloads, and live DuckDB queries, are still pending.
 
 ## Deploy (optional)
 
