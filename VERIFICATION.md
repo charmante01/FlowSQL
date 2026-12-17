@@ -1,5 +1,9 @@
 # Verification record
 
+## GitHub Actions: passed
+
+[CI run #1](https://github.com/charmante01/FlowSQL/actions/runs/49940278881) succeeded on commit `2156278`: portable checks, npm dependency installation, Vitest, and the production build all passed. This supersedes the local build limitation below. CI did not run the interactive Playwright suite; live DuckDB queries, Parquet uploads, and browser image exports still need a browser check.
+
 ## Completed locally
 
 - `npm run test:portable`: 18/18 tests passed using Node 24's test runner. The same cases are imported by Vitest.
@@ -10,7 +14,7 @@
 - Python export parsed with Python's AST; this does not check Python DuckDB execution.
 - Six SVG chart types generated data marks. Markup and controller checks are not visual QA.
 
-## Blocked, not passed
+## Original local verification limitations
 
 - `npm install`: 403 Forbidden at registry.npmjs.org for @duckdb/duckdb-wasm. No node_modules or lockfile included.
 - `npm test`: vitest unavailable. `npm run build`: tsc unavailable. Vite, TypeScript checks and actual DuckDB-WASM execution therefore remain unverified.
