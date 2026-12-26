@@ -55,3 +55,7 @@ The portable edition passed **18 Node tests** and a standalone controller smoke 
 ## Deploy (optional)
 
 After the production build and browser checks pass, deploy the complete `dist/` directory to a static host. Netlify is one option; the included `netlify.toml` sets the build command and publish directory. No backend, API keys, or environment secrets should be required.
+
+## License
+
+[MIT](LICENSE)
