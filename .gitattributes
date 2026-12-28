@@ -1,1 +1,3 @@
 portable/FlowSQL-Preview.html linguist-generated
+*.wasm binary linguist-vendored
+*.parquet binary
