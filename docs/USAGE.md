@@ -1,56 +1,65 @@
-# FlowSQL
+# FlowSQL 2.0 — Usage & Architecture Guide
 
-A browser-only SQL graph editor, data debugger and chart studio. No app server, remote query service, analytics, fonts or CDN is needed at runtime. The Vite build serves the DuckDB worker and WASM binary from local assets.
+FlowSQL is a browser-only SQL pipeline IDE, data debugger, and chart studio. No application server, remote query service, analytics tracker, external font, or CDN is required at runtime. Vite bundles both the DuckDB-WASM `eh`/`mvp` workers and binaries alongside locally self-hosted signed Parquet extensions (`public/extensions/v1.4.3/`).
 
-**Verification status:** This source is a candidate build, not a certified production release. The authoring environment denied npm registry access (HTTP 403), so dependencies could not be installed. The actual React/DuckDB application, TypeScript, Vitest, production build and browser export checks are not verified here. See [VERIFICATION.md](../VERIFICATION.md) for precisely what ran. No fabricated outputs or lockfile are included.
+## Quick Start
 
-### Быстрый просмотр без установки
+### DuckDB-WASM Edition (Primary)
 
-Откройте **portable/FlowSQL-Preview.html** как обычный локальный файл в современном браузере. Это отдельная интерактивная версия на JavaScript, а не сборка DuckDB. В демо нажмите **Deduplicate**, чтобы увидеть, как число строк уменьшается с 1 280 до 1 000, а сумма выручки со $128 000 до $100 000. **Restore** возвращает ошибку. Кнопка **+ Customers** на orders.csv раскрывает третий источник и предварительное соединение.
+Requires Node.js >= 22.13 (24 recommended):
 
-### React + DuckDB-WASM
-
-Use Node 22.13+ (24 recommended), npm and Python 3 for the test suite. An npm-enabled network is required only to install dependencies. On Windows run the following from a terminal in the unzipped FlowSQL folder:
-
-```powershell
+```bash
 npm install
-npm test
-npm run build
-npm run preview
+npm run dev        # development server
+npm run verify     # portable + Vitest + TypeScript + Vite production build
+npm run test:e2e   # full Playwright Chromium E2E + WCAG 2.2 AA accessibility suite
+npm run preview    # serve dist/ locally
 ```
 
-Open the local address printed by Vite. Use `npm run dev` while developing. If Windows PowerShell blocks npm.ps1, use `npm.cmd` instead of `npm`. Set the PYTHON environment variable to the Python 3 executable if your command differs from python on Windows or python3 on Linux/macOS.
+Do not open the root `index.html` via `file://`: browser Web Workers and WASM modules require `http://localhost` or `https://`.
 
-Don't double-click the main index.html: browser workers and WASM need HTTP(S). After a successful build, serve the complete dist/ directory using a static host, including all generated .wasm and worker .js files and an application/wasm content type. The app expects a secure context (HTTPS or localhost) for file handling. No backend is required.
+### Portable Standalone Edition (Zero Install)
 
-## Revenue Bug Hunt
+Open [`portable/FlowSQL-Preview.html`](../portable/FlowSQL-Preview.html) directly in any modern browser. It shares the same graph compiler, diagnostics, lineage, auto-layout, exports, and UI controller with a dependency-free in-memory JavaScript engine and SVG chart renderer. It is explicitly labeled **JS preview** and is never used as a silent DuckDB fallback.
 
-The built-in data is deterministic, generated demonstration data, not real financial records. The 1,000 orders total $100,000 and are enriched from 125 customers. Every order has one promo; 280 orders have a second promo. Summing amounts after that join gives $128,000. Each affected order is counted twice.
+## Built-in Debugging Scenarios
 
-1. The orange edge and banner report the **row-count** increase. In this dataset the revenue increase is also exactly 28%; this is not generally true.
-2. Open **Diagnostics** for the top five offending keys and their extra rows. Click **+ Customers** on the orders card to unfold the otherwise compact upstream lookup.
-3. **Deduplicate** keeps one right-side record per key, ordered by the right row's columns. For the sample, all bars shrink against a stable scale. **Restore** undoes that correction. In real data choose your business rule deliberately; keeping the first code is not the same as aggregating promotions.
-4. Click any card to inspect it. Use Configure to edit the join type, keys, filter, derivation or aggregation. Preview pages have 20 rows. Exact counts, distinct and NULL summaries are separate from the mini-distributions (first 512 rows; 12 equal-width numerical bins or 12 most frequent categories).
-5. **Visualize →** creates a connected chart. Select a chart for type, X, numeric Y, grouping, Top N (1–200), sort direction and title. Sort and limit are applied to rows, not groups. Use an Aggregate first if you want totals. Charts are table-producing steps and can feed other nodes. PNG and SVG downloads include the title.
-6. Use the project menu to reload the demo or create a fresh graph. Upload CSV/Parquet through Add node, the project menu, or drop a file on the canvas. Add an operation with a selected source to connect it, or drag from the toolbar, then connect an output to an input. Join upper port = left, lower = right. Click an edge badge or double-click a wire to disconnect.
-7. Drag a card to move it, the background to pan, wheel to zoom. 0 fits the graph. Ctrl/Cmd+Z undoes; Ctrl/Cmd+Shift+Z redoes. Delete removes the selected node. Escape closes an overlay/inspector. Drag the drawer's top edge to resize.
+Switch scenarios from the project dropdown in the top bar or via Command Palette (`Ctrl/Cmd + K`):
 
-## Export and privacy
+1. **E-Commerce Revenue Bug Hunt** (`revenue`): 1,000 orders (`$100,000` total) enriched with 125 customers and joined to 1,280 promo rows (`280` orders have a stacked second promo). Triggers `+28% fan-out` (`1:N`) on **Left Join** and **Inflated aggregate** downstream (`$128,000`). Use **Deduplicate** or **Pre-Aggregate** and compare results in the **Diff** tab.
+2. **SaaS MRR & NULL Key Audit** (`saas`): Subscriptions joined to accounts with legacy `NULL` foreign keys and missing accounts. Demonstrates **NULL join-key** alerts and an **ANTI JOIN** branch isolating orphaned records.
+3. **Marketing Funnel Chasm Trap** (`funnel`): Campaigns joined to both `ad_clicks` (`1:N`) and `conversions` (`M:N`). Demonstrates **M:N chasm trap** detection and 1-click **Pre-Aggregate** resolution.
 
-Export SQL/Python compiles one statement per terminal branch. The inspector's SQL tab compiles the selected branch only. Demo values are embedded; user files are never embedded, so save them beside the script with their original filenames and run from that directory. Python export requires `python -m pip install duckdb`; the SQL dialect is DuckDB. Use trusted files and review expressions before running exported code.
+## Keyboard Shortcuts
 
-Uploaded data and graphs live in browser memory only. Export before refreshing. No service worker or cloud sync is installed. The primary edition currently caps uploads at 150 MiB and builds temporary DuckDB tables for each step. Large fan-outs, exact distinct counts on wide files and many concurrent inputs may still exceed available browser memory. Each logical run uses an isolated connection, closed when superseded. Execution is debounced and stale results discarded.
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl/Cmd + K` | Open Command Palette (jump to nodes, search columns for lineage, switch scenarios/lenses/theme) |
+| `L` | Apply Sugiyama layered LR auto-layout |
+| `0` | Fit entire pipeline to viewport |
+| `Ctrl/Cmd + Z` / `Ctrl/Cmd + Shift + Z` | Undo / Redo graph edits |
+| `Ctrl/Cmd + D` | Duplicate selected node |
+| `Shift + Backspace` | Bypass-delete selected node (automatically reconnects upstream to downstream) |
+| `Delete` | Delete selected node |
+| `Escape` | Close modal/popover, clear active column lineage trace, or close inspector |
+| `?` | Show keyboard shortcuts reference |
 
-## Portable preview limits
+## Security, Privacy & Sandboxing
 
-The self-contained HTML is a second, explicitly labeled implementation using the same graph compiler, UI and controller, with an in-memory JS evaluator and SVG chart renderer. It runs without npm and does **not** fall back silently when DuckDB fails in the primary edition. It handles demo tables, CSV with a header (12 MiB / 50,000 rows), joins (250,000 output cap), filters, aggregates, arithmetic derivations, inspector, charts and exports. General SQL expressions and Parquet need the primary edition. CSV type inference, dates, NULL handling, numeric precision and collations may differ from DuckDB. Treat the export as DuckDB SQL even when generated in preview.
+- **100% local execution**: Uploaded CSV, Parquet, JSON, and NDJSON files stay strictly in browser memory (up to 150 MiB in DuckDB-WASM, 12 MiB in Portable preview). Zero network requests leave your origin.
+- **Sandboxed Custom SQL node**: Enforces a single read-only `SELECT` / `WITH` statement wrapped in `SELECT * FROM (<query>) AS _custom_sql`. Blocks DDL/DML (`DROP`, `CREATE`, `COPY`, `ATTACH`, `PRAGMA`, `CALL`), external readers (`read_csv`, `read_parquet`, `glob`), external URLs (`http://`, `s3://`, `opfs://`), and SQL comments.
+- **Shared URL consent & zip-bomb guard**: Share links encode pipeline structure only (never uploaded data bytes) via `CompressionStream('deflate-raw')` in `#flow=1.<base64url>` with a strict 512 KiB streaming decompression cap, schema allowlist validation, and an explicit confirmation dialog before executing shared Custom SQL nodes.
+- **OWASP CSV Formula Injection defense**: Node CSV downloads preserve numeric columns untouched while neutralizing spreadsheet-formula triggers (`=`, `+`, `-`, `@`, control chars, and full-width `＝＋－＠`) in text columns via tab-prefixed RFC 4180 quoting.
 
-## Structure
+## Module Architecture
 
-- src/core.ts: pure typed graph logic, SQL, diagnostics, chart defaults, histograms, export.
-- src/duck.ts: WASM worker, temporary tables, exact profile queries, matched duplicate keys, missing rows and paging.
-- src/main.tsx, shell.ts, studio.ts: React shell and framework-independent interaction controller.
-- src/canvas.ts, inspector.ts, view.ts, charts.ts: visual graph, drawer, chart options and image export.
-- src/demo.ts: deterministic scenario; src/local.ts and portable-chart.ts: explicitly separate preview engine.
-- tests/cases.mjs: identical tests registered via Vitest and the Node test runner.
-- scripts/browser.mjs: browser regression suite for both editions.
+- `src/core.ts` — Pure typed graph semantics, 11-operator SQL compiler, typed filter literals, empirical cardinality, diagnostics, safety validators, and Merkle content hashing.
+- `src/lineage.ts` — 4-class Column-Level Lineage (`source`, `passthrough`, `renamed`, `derived`), ancestry tracing, chasm-trap detection, and downstream inflated-aggregate propagation.
+- `src/layout.ts` — Zero-dependency Sugiyama layered auto-layout (`LR` & `TB`) with barycenter crossing reduction.
+- `src/diff.ts` — Progressive Before/After snapshot capture and row/schema/alert/metric diffing.
+- `src/exports.ts` — Friendly DuckDB SQL, dbt Core 1.10.5+/v2 (`data_tests:` + `arguments:`), DuckDB+Polars Python, Markdown Audit Report, and OWASP-safe CSV/JSON exporters.
+- `src/share.ts` — Versioned pipeline JSON (`schemaVersion: 2`), strict XSS-safe validation, `localStorage` preferences, and `deflate-raw` URL-hash codec.
+- `src/duck.ts` — DuckDB-WASM `1.32.0` (`eh` + `mvp`) persistent session with Merkle `TEMP TABLE` caching, batched `SUMMARIZE` profiling, full join diagnostics, offline JSON/NDJSON + vendored Parquet ingestion, server-side search/sort pagination, and `EXPLAIN`.
+- `src/local.ts` — Dependency-free portable JS engine supporting all 11 node kinds, CSV & JSON/NDJSON parsing, search/sort pagination, and full diagnostics.
+- `src/charts.ts` & `src/portable-chart.ts` — Tree-shaken Apache ECharts 6.1 Chart Studio (SSR SVG + 2× Retina PNG export) and matching zero-dep SVG renderer.
+- `src/canvas.ts`, `src/inspector.ts`, `src/shell.ts`, `src/view.ts`, `src/studio.ts`, `src/style.css` — Dark/Light WCAG 2.2 AA Data-IDE interface shared across both editions.

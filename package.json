@@ -1,35 +1,41 @@
 {
   "name": "flowsql-studio",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "engines": { "node": ">=22.13.0" },
   "scripts": {
     "dev": "vite",
+    "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "preview": "vite preview",
     "test:portable": "node --experimental-strip-types --test tests/portable.mjs",
     "build:portable": "node scripts/portable.mjs",
-    "test:browser": "node scripts/browser.mjs"
+    "check:standalone": "node scripts/check-standalone.mjs",
+    "test:browser": "node scripts/browser.mjs",
+    "test:e2e": "playwright test",
+    "verify": "npm run test:portable && npm run build:portable && npm run check:standalone && npm test && npm run build"
   },
   "dependencies": {
-    "@duckdb/duckdb-wasm": "^1.29.0",
+    "@duckdb/duckdb-wasm": "1.32.0",
     "apache-arrow": "17.0.0",
-    "echarts": "5.6.0",
+    "echarts": "^6.1.0",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.10.2",
+    "@playwright/test": "^1.51.1",
     "@types/react": "18.3.18",
     "@types/react-dom": "18.3.5",
     "@vitejs/plugin-react": "4.3.4",
     "autoprefixer": "10.4.20",
+    "playwright": "^1.51.1",
     "postcss": "8.4.49",
     "tailwindcss": "3.4.17",
     "typescript": "5.7.3",
     "vite": "^6.1.0",
-    "vitest": "^3.0.5",
-    "playwright": "^1.51.1"
+    "vitest": "^3.0.5"
   }
 }

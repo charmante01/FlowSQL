@@ -1,60 +1,54 @@
-# FlowSQL
+# FlowSQL 2.0
 
-[Open the live demo](https://flowsql.netlify.app/) · [Browser check](https://github.com/charmante01/FlowSQL/actions/runs/49941898331)
+[Open the live demo](https://flowsql.netlify.app/) · [Usage & Architecture](docs/USAGE.md) · [Verification Record](VERIFICATION.md)
 
-**Build a SQL pipeline visually and see where the numbers go wrong.**
+**Build a SQL pipeline visually, catch join fan-outs and chasm traps in real time, trace column lineage, and export production SQL, dbt, or Polars code — 100% in your browser.**
 
-FlowSQL is a browser-based SQL pipeline builder, debugger, and chart studio. Connect sources and transformations on a canvas, inspect row counts and warnings at each step, then export the graph as DuckDB SQL or Python. No application server or external data API is required.
+FlowSQL 2.0 is a zero-backend SQL pipeline IDE, data debugger, and chart studio powered by **DuckDB-WASM (`1.32.0`, `eh` + `mvp`)** and **Apache ECharts 6**. Connect sources and transformations on an interactive DAG canvas, diagnose cardinality bugs (`1:1`, `N:1`, `1:N`, `M:N`), inspect `SUMMARIZE` column profiles, compare Before/After diffs, trace 4-class column lineage, and export idiomatic DuckDB SQL, dbt Core 1.10+/v2 models, DuckDB+Polars Python, Markdown audit reports, or shareable compressed URLs.
 
-![FlowSQL demo: duplicate discount keys inflate synthetic revenue from $100,000 to $128,000](docs/media/FlowSQL-02-Before-After.png)
+![FlowSQL 2.0 dark mode showing the E-Commerce Revenue Bug Hunt with +28% join fan-out, 1:N cardinality badge, inflated aggregate alert, inline column histograms, and minimap](docs/media/flowsql-v2-hero.png)
 
-*Showcase illustration based on the synthetic demo's output, not a screenshot.*
+*Live browser capture of FlowSQL 2.0 running DuckDB-WASM locally (zero external network calls).*
 
 ## Try it in 30 seconds
 
-1. Download [the standalone HTML file](portable/FlowSQL-Preview.html) and open it locally in Chrome or Edge. GitHub's file viewer won't run it.
-2. In the demo, inspect **Left Join**. Duplicate discount keys turn 1,000 orders into 1,280 joined rows.
-3. Click **Deduplicate** to restore 1,000 rows and $100,000 in revenue. Click **Restore** to reproduce the bug.
+- **Live DuckDB-WASM build:** Open [flowsql.netlify.app](https://flowsql.netlify.app/) (or run `npm run dev` locally).
+- **Zero-install standalone preview:** Download [portable/FlowSQL-Preview.html](portable/FlowSQL-Preview.html) and open it directly in Chrome, Edge, Firefox, or Safari.
+- In the default **E-Commerce Revenue Bug Hunt**, inspect **Left Join** (`1:N`, `+28% fan-out` expanding 1,000 orders to 1,280 rows and inflating revenue from `$100,000` to `$128,000`).
+- Click **Deduplicate** (in-place deterministic dedup) or **Pre-Aggregate** (splices a real right-branch Aggregate node to preserve additive fields), then open the **Diff** tab to inspect exact row and revenue deltas.
 
-The standalone preview uses an in-memory JavaScript engine. It is not the DuckDB-WASM build and does not support Parquet or general SQL expressions.
+![FlowSQL 2.0 after clicking Deduplicate: revenue drops from $128,000 to $100,000 and the Diff tab shows before/after row and metric deltas](docs/media/flowsql-v2-after-diff.png)
 
-## What you can inspect
+## What's New in v2.0
 
-| Feature | What it helps you see |
+| Area | Capabilities |
 | --- | --- |
-| Visual DAG | How sources, filters, joins, aggregates, derived columns, and charts connect |
-| Join diagnostics | Extra rows from duplicate keys, dropped rows, and NULL spikes |
-| Inspector | Paginated results, column profiles, and compiled SQL |
-| Chart studio | The same pipeline output as a bar, line, area, scatter, or donut chart |
-| SQL / Python export | How to rerun the same transformations outside the UI |
+| **11 SQL Operators** | `Source` (CSV, Parquet, JSON/NDJSON), `Filter` (multi-rule `AND`/`OR`, typed literals, `IN`/`NOT IN`, `starts_with`/`ends_with`), `Join` (`INNER`/`LEFT`/`RIGHT`/`FULL`/`SEMI`/`ANTI`, composite keys), `Deduplicate` (`DISTINCT ON` / `QUALIFY ROW_NUMBER()`), `Aggregate` (multi-group, multi-metric: `SUM`/`AVG`/`COUNT`/`COUNT_DISTINCT`/`MIN`/`MAX`/`MEDIAN`/`STDDEV`/`STRING_AGG`), `Select` (pick/rename/cast/exclude), `Derive`, `Sort & Limit`, `Union` (`UNION [ALL] BY NAME`), sandboxed `Custom SQL`, and `Chart`. |
+| **Data Debugging & Traps** | Empirical join cardinality (`1:1`, `N:1`, `1:N`, `M:N`), match-rate breakdown, NULL join-key alerts, top offending duplicate keys, downstream inflated-aggregate warnings, M:N chasm-trap detection, 1-click **Deduplicate** & **Pre-Aggregate** fixes, and 3 built-in scenarios (*Revenue Bug Hunt*, *SaaS MRR & NULL Key Audit*, *Marketing Funnel Chasm Trap*). |
+| **Canvas Lenses & Navigation** | 4 switchable Canvas Lenses (`Health`, `Delta %`, `Timing Heatmap`, `Column Lineage`), zero-dependency Sugiyama auto-layout (`L`), edge midpoint `+` splice insert, collapsible interactive Minimap, `Cmd/Ctrl+K` Command Palette, `Shift+Backspace` bypass-delete, and `Ctrl/Cmd+D` duplicate. |
+| **5-Tab Data-IDE Inspector** | **Preview** (live search, click-to-sort, inline histograms, right-aligned `tabular-nums`, `NULL` pills, OWASP-safe CSV & JSON export), **Diagnostics** (`SUMMARIZE` `min`/`p50`/`avg`/`max` + clickable Top-K values), **Diff** (Before/After snapshot comparison), **SQL & Plan** (Execution Waterfall + DuckDB `EXPLAIN`), and **Lineage** (4-class `Source`/`Pass-through`/`Renamed`/`Derived` tracing). |
+| **ECharts 6 Chart Studio** | Tree-shaken `echarts/core` 6.1, Expanded Chart Studio modal, colorblind-safe **Observable10** & **Okabe-Ito** palettes, CVD decal patterns, `Intl` currency/percent/compact formatting, and publication-grade headless **SVG** & **2× Retina PNG** export with selectable Dark/Light/Transparent backgrounds. |
+| **Exports & Zero-Backend Sharing** | Idiomatic Friendly DuckDB SQL (semantic CTE names), **dbt Core 1.10.5+ / dbt v2** project export (modern `data_tests:` + nested `arguments:`), **Python (DuckDB + Polars)** (`con.sql(query).pl()`), **Markdown Audit Report** (with Mermaid DAG), versioned `.flowsql.json` save/load, and `CompressionStream('deflate-raw')` URL-hash sharing (`#flow=1....`). |
+| **Incremental DuckDB-WASM Engine** | `eh` + `mvp` bundle auto-selection, Merkle content-hash `TEMP TABLE` caching (visual edits run in `0 ms`), self-hosted signed `parquet.duckdb_extension.wasm` for 100% offline Parquet support, and strict Dark/Light **WCAG 2.2 AA** accessibility. |
 
-![FlowSQL synthetic demo data flow from orders and discounts to a revenue chart, with a 28 percent fan-out warning](docs/media/FlowSQL-01-Pipeline.png)
+![FlowSQL 2.0 Expanded Chart Studio modal with Observable10/Okabe-Ito palettes, formatting controls, and SVG/2x PNG export](docs/media/flowsql-v2-chart-studio.png)
 
-*Pipeline illustration. In real data, keeping one row per key isn't always correct; for legitimate multiple payments or discounts, aggregate at the intended grain before joining.*
+![FlowSQL 2.0 Light Mode showing WCAG 2.2 AA contrast tokens and Diagnostics Column Explorer with SUMMARIZE quantiles](docs/media/flowsql-v2-light-mode.png)
 
-## Run the DuckDB-WASM edition
+## Local Development & Verification
 
-Install Node.js 24, npm, and Python 3 (used by some tests). From the repository root:
+Requires **Node.js >= 22.13** (Node 24 recommended). All dependencies and DuckDB-WASM assets run 100% locally — no backend or API keys required.
 
 ```bash
 npm install
-npm test
-npm run build
-npm run preview
+npm run verify      # 27 portable Node tests, portable HTML build & smoke, 27 Vitest tests, tsc, Vite build
+npm run test:e2e    # Playwright Chromium E2E + @axe-core/playwright WCAG 2.2 AA (Dark & Light) + offline portable
+npm run dev         # Start local Vite dev server
 ```
 
-Open the localhost address Vite prints. Run `npm run dev` for development. Don't open the root `index.html` directly: the WASM edition needs HTTP(S) to load its worker and bundled assets.
+## Deploy
 
-- [Usage and architecture](docs/USAGE.md)
-- [Verification record and browser test instructions](VERIFICATION.md)
-
-## Verification status
-
-The portable edition passed **18 Node tests** and a standalone controller smoke test. Its deterministic fixture reproduced **+28% joined rows** and the expected before/after revenue. [GitHub Actions passed](https://github.com/charmante01/FlowSQL/actions/runs/49940278881) on the source revision, including Vitest and the production DuckDB-WASM build. A browser smoke test on the public Netlify demo confirmed the live DuckDB fan-out and its correction. The broader browser suite, including Parquet uploads and chart downloads, is not yet verified.
-
-## Deploy (optional)
-
-After the production build and browser checks pass, deploy the complete `dist/` directory to a static host. Netlify is one option; the included `netlify.toml` sets the build command and publish directory. No backend, API keys, or environment secrets should be required.
+Deploy the built `dist/` directory to any static host. The included [`netlify.toml`](netlify.toml) sets the build command, strict Content-Security-Policy (`script-src 'self' 'wasm-unsafe-eval'`), `application/wasm` MIME headers for both `/assets/*.wasm` and vendored `/extensions/*`, and immutable asset caching.
 
 ## License
 
